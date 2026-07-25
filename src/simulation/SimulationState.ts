@@ -2,6 +2,7 @@
 
 import type { Satellite } from '../models/satellite';
 import type { ConjunctionEvent } from '../models/conjunction';
+import type { UnifiedConjunctionEvent } from '../models/conjunctionLifecycle';
 
 /**
  * Lightweight snapshot of force model state for UI consumption.
@@ -40,6 +41,19 @@ export interface SimulationState {
 
     selectedSatelliteId: string | null;
 
-    /** Currently active conjunction events */
+    /**
+     * Raw live-detector output (last 5s throttled pass). Kept for
+     * backward compatibility with anything still reading it directly.
+     * New UI should read unifiedConjunctions instead.
+     */
     activeConjunctions: ConjunctionEvent[];
+
+    /**
+     * Single reconciled conjunction timeline — merges live-detector
+     * and forecast-worker events into one list keyed by satellite pair,
+     * with status (Predicted/Active/Completed) re-derived fresh against
+     * the current simulationTimestamp on every getState() call.
+     * This is what ConjunctionDrawer renders from.
+     */
+    unifiedConjunctions: UnifiedConjunctionEvent[];
 }

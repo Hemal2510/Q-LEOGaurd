@@ -27,7 +27,22 @@ export class TimeController {
     /** Current simulation epoch in seconds from t=0 */
     private epoch: number = 0;
 
-    private simulationTimestamp: number = Date.now();
+    /**
+     * Absolute simulation timestamp in SECONDS (Unix-epoch-based, real
+     * wall-clock at t=0, then advanced forward by simulated seconds).
+     * Kept in the SAME UNITS as `epoch` deliberately — every consumer
+     * of getSimulationTimestamp() (ConjunctionDetector, ConjunctionStore,
+     * ConjunctionForecastWorker, drawer date formatting) assumes seconds.
+     *
+     * PREVIOUSLY this field held milliseconds (Date.now()) while
+     * advanceTime() added dt*1000 — internally consistent in isolation,
+     * but silently wrong for every downstream consumer that expected
+     * seconds. That mismatch caused (a) a 1000x-inflated collision date
+     * in the UI, and (b) the forecast refresh trigger firing roughly
+     * 1000x more often than intended. Both are fixed by keeping this
+     * field in seconds throughout.
+     */
+    private simulationTimestamp: number = Date.now() / 1000;
 
     /** Real-world timestamp of the last animation frame in milliseconds */
     private lastFrameTime: number = 0;
@@ -87,7 +102,7 @@ export class TimeController {
      */
     public advanceTime(dt: number): void {
         this.epoch += dt;
-        this.simulationTimestamp += dt * 1000;
+        this.simulationTimestamp += dt; // dt already in seconds — do NOT multiply by 1000
     }
 
     /**
@@ -127,7 +142,7 @@ export class TimeController {
      */
     public reset(): void {
         this.epoch = 0;
-        this.simulationTimestamp = Date.now();
+        this.simulationTimestamp = Date.now() / 1000; // seconds, matches field's unit contract
 
         this.lastFrameTime = 0;
         this.paused = SIM_DEFAULT_CONFIG.startPaused;
@@ -151,6 +166,10 @@ export class TimeController {
         return this.timeScale;
     }
 
+    /**
+     * Absolute simulation timestamp in SECONDS, Unix-epoch-based.
+     * Safe to use directly as `new Date(getSimulationTimestamp() * 1000)`.
+     */
     public getSimulationTimestamp(): number {
         return this.simulationTimestamp;
     }

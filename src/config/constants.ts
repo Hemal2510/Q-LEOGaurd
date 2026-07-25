@@ -48,3 +48,17 @@ export const MOON_MU = 4902800118000 ;
  *  Units : m³/s²
  */
 export const SUN_MU = 1.3271244e20;
+
+/**
+ * Upper altitude bound for LEO classification.
+ * Standard convention (below this = LEO).
+ * Units: meters
+ */
+export const LEO_MAX_ALTITUDE_METERS = 2_000_000;
+
+/**
+ * Lower altitude bound for GEO classification.
+ * Standard convention (above this = GEO).
+ * Units: meters
+ */
+export const GEO_MIN_ALTITUDE_METERS = 35_000_000;

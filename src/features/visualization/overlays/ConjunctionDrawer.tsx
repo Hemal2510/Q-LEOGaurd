@@ -1,4 +1,5 @@
 import type { SimulationState } from '../../../simulation/SimulationState';
+import type { ConjunctionStatus } from '../../../models/conjunctionLifecycle';
 
 interface ConjunctionDrawerProps {
     isOpen: boolean;
@@ -6,14 +7,43 @@ interface ConjunctionDrawerProps {
     simState: SimulationState;
 }
 
+/**
+ * Formats a simulation timestamp (seconds) as a collision date/time.
+ *
+ * tcaTimestamp is real Unix SECONDS: TimeController.simulationTimestamp
+ * initializes at Date.now()/1000 and advances forward by real simulated
+ * seconds (see TimeController.advanceTime — fixed to stay in seconds,
+ * previously mixed seconds/milliseconds). Safe to multiply by 1000 and
+ * pass directly to Date here.
+ */
+function formatCollisionTime(tcaTimestamp: number): string {
+    const date = new Date(tcaTimestamp * 1000);
+    return date.toLocaleString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
+
+const STATUS_STYLES: Record<ConjunctionStatus, { label: string; color: string; bg: string }> = {
+    PREDICTED: { label: 'PREDICTED', color: '#38bdf8', bg: 'rgba(56,189,248,0.1)' },
+    ACTIVE:    { label: 'ACTIVE',    color: '#f87171', bg: 'rgba(248,113,113,0.1)' },
+    COMPLETED: { label: 'COMPLETED', color: '#64748b', bg: 'rgba(100,116,139,0.1)' },
+};
+
 export function ConjunctionDrawer({
                                       isOpen,
                                       onClose,
                                       simState,
                                   }: ConjunctionDrawerProps) {
 
-    const sortedEvents = [...simState.activeConjunctions]
-        .sort((a, b) => a.distanceMeters - b.distanceMeters);
+    // NOTE: now reads from the unified store output, not activeConjunctions.
+    // activeConjunctions is still populated on SimulationState for backward
+    // compatibility elsewhere, but this drawer is the unified lifecycle view.
+    const sortedEvents = [...simState.unifiedConjunctions]
+        .sort((a, b) => a.missDistanceMeters - b.missDistanceMeters);
 
     return (
         <div
@@ -25,9 +55,7 @@ export function ConjunctionDrawer({
                 height: '100%',
                 background: '#0b1220',
                 borderRight: '1px solid rgba(56,189,248,0.2)',
-                transform: isOpen
-                    ? 'translateX(0)'
-                    : 'translateX(-100%)',
+                transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
                 transition: 'transform 0.3s ease',
                 pointerEvents: 'auto',
                 zIndex: 20,
@@ -66,7 +94,7 @@ export function ConjunctionDrawer({
                             fontFamily: 'monospace',
                         }}
                     >
-                        Active Events: {sortedEvents.length}
+                        Total Events: {sortedEvents.length}
                     </div>
                 </div>
 
@@ -100,30 +128,47 @@ export function ConjunctionDrawer({
                             fontFamily: 'monospace',
                         }}
                     >
-                        No active conjunctions detected.
+                        No conjunctions detected.
                     </div>
                 ) : (
                     sortedEvents.map((event) => {
                         const satA = simState.satellites.find(
-                            sat => sat.id === event.satelliteAId
+                            (sat) => sat.id === event.satelliteAId
                         );
-
                         const satB = simState.satellites.find(
-                            sat => sat.id === event.satelliteBId
+                            (sat) => sat.id === event.satelliteBId
                         );
+                        const statusStyle = STATUS_STYLES[event.status];
 
                         return (
                             <div
-                                key={event.id}
+                                key={event.pairKey}
                                 style={{
                                     marginBottom: 10,
                                     padding: 12,
                                     borderRadius: 8,
-                                    border: '1px solid rgba(248,113,113,0.15)',
-                                    background:
-                                        'rgba(248,113,113,0.05)',
+                                    border: `1px solid ${statusStyle.color}33`,
+                                    background: statusStyle.bg,
                                 }}
                             >
+                                {/* Status badge */}
+                                <div
+                                    style={{
+                                        display: 'inline-block',
+                                        fontSize: 9,
+                                        fontWeight: 700,
+                                        letterSpacing: '0.5px',
+                                        color: statusStyle.color,
+                                        border: `1px solid ${statusStyle.color}55`,
+                                        borderRadius: 4,
+                                        padding: '2px 6px',
+                                        marginBottom: 8,
+                                        fontFamily: 'monospace',
+                                    }}
+                                >
+                                    {statusStyle.label}
+                                </div>
+
                                 <div
                                     style={{
                                         color: '#e2e8f0',
@@ -134,18 +179,11 @@ export function ConjunctionDrawer({
                                 >
                                     {satA?.name ?? event.satelliteAId}
                                 </div>
-
                                 <div style={{ fontSize: 10, color: '#64748b' }}>
                                     A: {event.satelliteAId}
                                 </div>
 
-                                <div
-                                    style={{
-                                        color: '#94a3b8',
-                                        fontSize: 10,
-                                        margin: '4px 0',
-                                    }}
-                                >
+                                <div style={{ color: '#94a3b8', fontSize: 10, margin: '4px 0' }}>
                                     ↕
                                 </div>
 
@@ -159,23 +197,25 @@ export function ConjunctionDrawer({
                                 >
                                     {satB?.name ?? event.satelliteBId}
                                 </div>
-
                                 <div style={{ fontSize: 10, color: '#64748b' }}>
                                     B: {event.satelliteBId}
                                 </div>
 
+                                {/* Collision date/time + distance — new block */}
                                 <div
                                     style={{
                                         marginTop: 8,
-                                        color: '#f87171',
-                                        fontSize: 11,
+                                        paddingTop: 8,
+                                        borderTop: '1px solid rgba(148,163,184,0.1)',
+                                        fontSize: 10,
+                                        color: '#94a3b8',
                                         fontFamily: 'monospace',
                                     }}
                                 >
-
-
-                                    Distance:{' '}
-                                    {(event.distanceMeters / 1000).toFixed(2)} km
+                                    <div>Collision: {formatCollisionTime(event.tcaTimestamp)}</div>
+                                    <div style={{ color: statusStyle.color, marginTop: 2, fontWeight: 600 }}>
+                                        Miss Distance: {(event.missDistanceMeters / 1000).toFixed(2)} km
+                                    </div>
                                 </div>
                             </div>
                         );

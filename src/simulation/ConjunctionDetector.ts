@@ -1,5 +1,7 @@
 import type { Satellite } from '../models/satellite';
 import type { ConjunctionEvent } from '../models/conjunction';
+import { coarseFilterCandidates } from './ConjunctionCoarseFilter';
+import { EARTH_MU } from '../config/constants';
 
 import {
     subtract,
@@ -44,23 +46,28 @@ export class ConjunctionDetector {
         simulationTimestamp: number
     ): ConjunctionEvent[] {
 
+        const candidates = coarseFilterCandidates(satellites, EARTH_MU);
+        const satMap = new Map(satellites.map((s) => [s.id, s]));
+
         const events: ConjunctionEvent[] = [];
 
-        for (let i = 0; i < satellites.length; i++) {
-            for (let j = i + 1; j < satellites.length; j++) {
+        for (const { satelliteAId, satelliteBId } of candidates) {
 
-                const satA = satellites[i];
-                const satB = satellites[j];
+            if (satelliteAId === satelliteBId) {
+                continue;
+            }
 
-                if (satA.id === satB.id) {
-                    continue;
-                }
+            const satA = satMap.get(satelliteAId);
+            const satB = satMap.get(satelliteBId);
 
-                const event = this.evaluatePair(satA, satB, simulationTimestamp);
+            if (!satA || !satB) {
+                continue;
+            }
 
-                if (event) {
-                    events.push(event);
-                }
+            const event = this.evaluatePair(satA, satB, simulationTimestamp);
+
+            if (event) {
+                events.push(event);
             }
         }
 

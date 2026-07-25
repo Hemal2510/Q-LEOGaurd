@@ -14,6 +14,8 @@ import { ConjunctionDetector } from './ConjunctionDetector';
 import type { ConjunctionEvent } from '../models/conjunction';
 import { SolarRadiationPressure } from '../core/physics/forces/SolarRadiationPressure';
 import { J2Force } from '../core/physics/forces/J2Force.ts';
+import { ConjunctionStore } from './ConjunctionStore';
+import { runConjunctionForecast } from './ConjunctionForecastWorker';
 
 
 export type SimListener = (state: SimulationState) => void;
@@ -43,6 +45,28 @@ export class SimulationEngine {
     private lastConjunctionUpdate = 0;
 
     private activeConjunctions: ConjunctionEvent[] = [];
+
+    // Unified live+forecast conjunction store — single source of truth
+    // for the ConjunctionDrawer's Predicted/Active/Completed timeline.
+    private conjunctionStore: ConjunctionStore = new ConjunctionStore();
+
+    /**
+     * Real wall-clock timestamp (performance.now(), milliseconds) of the
+     * last forecast run. Deliberately NOT simulation-time-based — the
+     * intent is "regenerate the 7-day forecast once per real hour of
+     * actual usage," full stop, regardless of playback speed. Tying this
+     * to simulationTimestamp would mean cranking speed to 300x/600x/3600x
+     * silently multiplies background CPU load, which nobody actually
+     * wants — speed is a visualization control, not a forecast-cadence
+     * control.
+     */
+    private lastForecastRealMs = 0;
+
+    private readonly FORECAST_REFRESH_REAL_MS = 60 * 60 * 1000; // exactly 1 real hour
+
+    // Prevents overlapping forecast runs if a refresh interval elapses
+    // before the previous run has finished.
+    private forecastInFlight = false;
 
     private catalogVersion = 0;
 
@@ -93,6 +117,11 @@ export class SimulationEngine {
         this.timeController.reset();
 
         this.activeConjunctions = [];
+
+        // Clear unified store on reset — a fresh sim run should not carry
+        // over conjunction history/predictions from a previous run.
+        this.conjunctionStore.clear();
+        this.lastForecastRealMs = 0; // forces an immediate forecast on next tick cycle
 
         this.notify();
 
@@ -145,7 +174,14 @@ export class SimulationEngine {
                 name:    f.name,
                 enabled: f.enabled,
             })),
-            activeConjunctions: this.activeConjunctions
+            activeConjunctions: this.activeConjunctions,
+
+            // Re-derived fresh against current sim time on every call —
+            // status can never be stale, regardless of when the underlying
+            // event data was last written by the live detector or forecast.
+            unifiedConjunctions: this.conjunctionStore.getAll(
+                this.timeController.getSimulationTimestamp()
+            ),
         };
     }
 
@@ -298,16 +334,86 @@ export class SimulationEngine {
                     this.timeController.getSimulationTimestamp()
                 );
 
+            // Reconcile live detections into the unified store — matches
+            // by pair key, preserves firstDetectedAt, updates the rest.
+            this.conjunctionStore.ingestLiveEvents(
+                this.activeConjunctions,
+                this.timeController.getSimulationTimestamp()
+            );
+
             this.lastConjunctionUpdate = now;
+
+            this.maybeRunForecast();
 
             this.notify();
         }
 
-        console.log(
-            "Conjunctions:",
-            this.activeConjunctions.length
-        );
+    }
 
+    /**
+     * Checks whether it's time to regenerate the 7-day conjunction
+     * forecast, and fires it if so.
+     *
+     * Gated PURELY on real wall-clock elapsed time (performance.now()),
+     * NOT simulation time — intentional. Playback speed (60x, 300x,
+     * 3600x...) is a visualization control; it should not multiply how
+     * often this expensive background job runs. "Once per real hour of
+     * actual usage" is the contract, regardless of how fast sim-time is
+     * moving underneath it.
+     *
+     * The forecast's CONTENT still covers 7 sim-days forward from the
+     * current simulationTimestamp at the moment it runs — only the
+     * trigger CADENCE is real-time-based. At very high speeds, this
+     * means the forecast can go a while without covering time the user
+     * has already sim-passed (it "catches up" on the next real-hour
+     * refresh) — an accepted tradeoff for a dev/demo tool, not suitable
+     * as-is for live operational use without revisiting this gate.
+     *
+     * Always runs against a FRESH CLONE of the current live catalog —
+     * a full regeneration from current state, never an incremental
+     * extension of a prior forecast — so it automatically reflects any
+     * scenario edits or injected satellites since the last run.
+     *
+     * Guarded by forecastInFlight to prevent overlapping runs.
+     *
+     * NOTE: this should eventually dispatch to a dedicated Web Worker
+     * (postMessage/onmessage) rather than running inline on the main
+     * thread via a microtask — inline here so data flow stays explicit
+     * until that wiring is done. This IS the current source of
+     * intermittent freezing during a forecast run; the real-time gate
+     * fixes the FREQUENCY of freezes, not their existence. Do not treat
+     * this as a substitute for the worker migration.
+     */
+    private maybeRunForecast(): void {
+        const nowRealMs = performance.now();
+
+        if (this.forecastInFlight) return;
+        if (nowRealMs - this.lastForecastRealMs < this.FORECAST_REFRESH_REAL_MS) return;
+
+        this.forecastInFlight = true;
+        this.lastForecastRealMs = nowRealMs;
+
+        const currentSimTimestamp = this.timeController.getSimulationTimestamp();
+
+        Promise.resolve().then(() => {
+            try {
+                const forecastEvents = runConjunctionForecast(
+                    this.satellites, // read-only — cloned internally, never mutated
+                    {
+                        horizonSeconds: 7 * 24 * 3600,
+                        windowSizeSeconds: 6 * 3600,
+                        startTimestamp: currentSimTimestamp,
+                    }
+                );
+
+                this.conjunctionStore.replaceForecastEvents(forecastEvents);
+                this.conjunctionStore.pruneCompleted(currentSimTimestamp);
+
+                this.notify();
+            } finally {
+                this.forecastInFlight = false;
+            }
+        });
     }
 
     // ─── Animation Loop ────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ import type { SimulationState } from '../../../simulation/SimulationState';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
 
 function formatUTC(timestamp: number): string {
-    return new Date(timestamp).toLocaleString('en-GB', {
+    return new Date(timestamp*1000).toLocaleString('en-GB', {
         timeZone: 'UTC',
         year: 'numeric',
         month: 'short',
@@ -18,7 +18,7 @@ function formatUTC(timestamp: number): string {
 }
 
 function formatIST(timestamp: number): string {
-    return new Date(timestamp).toLocaleString('en-GB', {
+    return new Date(timestamp*1000).toLocaleString('en-GB', {
         timeZone: 'Asia/Kolkata',
         year: 'numeric',
         month: 'short',
