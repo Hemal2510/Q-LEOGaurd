@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterable
 
 import numpy as np
+from evaluation.objectives import score_terms
 from scipy.integrate import quad, trapezoid
 from scipy.special import ndtr
 
@@ -303,7 +304,7 @@ def evaluate(
             g["g18"].extend(_orbit_limits(burn.post_burn_state, p))
             gaps.append((start - burn.preparation_s, end + burn.recovery_s))
             preferred_distance = max(0.0, _interval_margin(start, start, mission.preferred_windows)) if mission.preferred_windows else 0.0
-            timing += (preferred_distance / objectives.scales[9])**2
+            timing += preferred_distance**2
         downtime = sum(quad(mission.service_demand, max(a, mission.epoch_s), b)[0]
                        for a, b in _union(gaps) if b > max(a, mission.epoch_s))
         telemetry = min((max(lo, ends[-1]) for lo, hi in mission.telemetry_windows
@@ -311,28 +312,53 @@ def evaluate(
         g["g22"] = telemetry + p.tau_verify_s + p.t_corr_s - nominal
 
     scales = objectives.scales
-    elements = np.asarray(observations.mean_equinoctial_delta, dtype=float).copy()
-    if elements.shape != (6,):
-        raise ValueError("Expected six common-epoch mean-equinoctial differences")
-    elements[-1] = (elements[-1] + np.pi) % (2 * np.pi) - np.pi
-    formation = _integral(observations.formation_times_s, observations.formation_squared_deviation)
-    formation_span = observations.formation_times_s[-1] - observations.formation_times_s[0]
-    values = (
-        -min(primary.distance_m, p.d_cap_m) / scales[0],
-        (np.log10(max(pc, p.pc_floor)) - np.log10(p.pc_max)) / scales[1],
-        fuel / scales[2],
-        -min(lead, objectives.lead_cap_s) / scales[3],
-        np.sum((elements / objectives.orbit_scales)**2) / scales[4],
-        np.sum((np.maximum(p.d_pref_secondary_m - secondary_distances, 0) / scales[5])**2),
-        downtime / scales[6],
-        formation / (formation_span * scales[7]),
-        n / scales[8] + rotation / objectives.turn_scale_rad,
-        timing,
-        _integral(observations.debris_times_s, observations.debris_impact_rate_s) / scales[10],
+    elements = orbit = formation = debris = None
+    if observations.mean_equinoctial_delta is not None:
+        elements = np.asarray(observations.mean_equinoctial_delta, dtype=float).copy()
+        if elements.shape != (6,):
+            raise ValueError("Expected six common-epoch mean-equinoctial differences")
+        elements[-1] = (elements[-1] + np.pi) % (2 * np.pi) - np.pi
+        orbit = np.sum((elements / objectives.orbit_scales)**2)
+    if observations.formation_squared_deviation is not None:
+        formation = _integral(observations.formation_times_s, observations.formation_squared_deviation)
+        formation /= observations.formation_times_s[-1] - observations.formation_times_s[0]
+    if observations.debris_impact_rate_s is not None:
+        debris = _integral(observations.debris_times_s, observations.debris_impact_rate_s)
+    capped = min(primary.distance_m, p.d_cap_m)
+    log_excess = np.log10(max(pc, p.pc_floor)) - np.log10(p.pc_max)
+    capped_lead = min(lead, objectives.lead_cap_s)
+    secondary_deficit = np.sum(np.maximum(p.d_pref_secondary_m - secondary_distances, 0)**2)
+    raw = (
+        {"miss_distance_m": primary.distance_m, "capped_distance_m": capped},
+        {"probability": pc, "log10_excess": log_excess},
+        {"fuel_kg": fuel}, {"lead_s": lead, "capped_lead_s": capped_lead},
+        None if elements is None else dict(zip(("a_m", "h", "k", "p", "q", "longitude_rad"), elements)),
+        {"squared_distance_deficit_m2": secondary_deficit}, {"downtime_s": downtime},
+        None if formation is None else {"mean_scaled_deviation_squared": formation},
+        {"burn_count": n, "direction_change_rad": rotation}, {"squared_time_offset_s2": timing},
+        None if debris is None else {"expected_impacts": debris},
     )
-    f = {f"f{i}": float(value) for i, value in enumerate(values, 1)}
+    values = (
+        -capped / scales[0],
+        log_excess / scales[1],
+        fuel / scales[2],
+        -capped_lead / scales[3],
+        None if orbit is None else orbit / scales[4],
+        secondary_deficit / scales[5]**2,
+        downtime / scales[6],
+        None if formation is None else formation / scales[7],
+        n / scales[8] + rotation / objectives.turn_scale_rad,
+        timing / scales[9]**2,
+        None if debris is None else debris / scales[10],
+    )
+    terms, cost = score_terms(raw, values, objectives.weights, scales, {
+        "f5": "Mean equinoctial differences were not supplied",
+        "f8": "Formation deviation history was not supplied",
+        "f11": "Debris impact-rate history was not supplied",
+    } if any(value is None for value in values) else {})
+    f = {name: term.normalized for name, term in terms.items() if term.normalized is not None}
     residuals = {key: np.atleast_1d(value).astype(float) for key, value in g.items()}
-    if not np.isfinite(values).all() or any(np.isnan(row).any() for row in residuals.values()):
+    if any(np.isnan(row).any() for row in residuals.values()):
         raise ValueError("Nonfinite objective or undefined constraint residual")
     classes = {}
     for label, rows in {
@@ -343,5 +369,6 @@ def evaluate(
         classes.update({f"g{i}": label for i in rows})
     classes["burn_count"] = "C"
     classes["impulse_validity"] = "C"
-    cost = float(np.dot(objectives.weights, values)) + sum(limit.cost() for limit in soft_limits)
-    return EvaluationResult(cost, f, residuals, classes, all(np.all(row <= 0) for row in residuals.values()))
+    soft_cost = sum(limit.cost() for limit in soft_limits)
+    return EvaluationResult(cost + soft_cost, f, residuals, classes,
+                            all(np.all(row <= 0) for row in residuals.values()), terms, soft_cost)

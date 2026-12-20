@@ -130,3 +130,5 @@ class EvaluationResult:
     g: Dict[str, np.ndarray]          # constraint name -> values (<= 0 is feasible)
     g_class: Dict[str, str]           # constraint name -> "A" | "B" | "C" | "D"
     feasible: bool
+    objective_terms: Dict[str, object] = field(default_factory=dict)
+    soft_cost: float = 0.0

@@ -1,7 +1,6 @@
 """Streamlit entry point for repeatable classical optimizer experiments."""
 
 import json
-from copy import deepcopy
 import logging
 
 import plotly.graph_objects as go
@@ -9,9 +8,13 @@ import streamlit as st
 
 from scenarios.acceptance import EXPECTED
 from scenarios.research import CONSTRAINTS, OBJECTIVES, preset, run_experiment
+from mission_dashboard import objective_table, render_fleet
 
 
 st.set_page_config(page_title="Q-LEO Guard | Optimizer Lab", layout="wide")
+if st.sidebar.radio("Workspace", ["Fleet research", "Acceptance presets"]) == "Fleet research":
+    render_fleet()
+    st.stop()
 st.title("Q-LEO Guard Optimizer Lab")
 selection = st.selectbox("Scenario", [*EXPECTED, "Custom synthetic"])
 base = preset(selection if selection in EXPECTED else "One feasible avoidance burn")
@@ -101,6 +104,7 @@ with plans:
     st.write("Command and burn durations")
     st.json({"plan": row["plan"] if row["plan"] is not None else "No burn",
              "duration_s": row["burn_durations_s"], "fuel_kg": row["fuel_kg"], "delta_v_m_s": row["delta_v_m_s"]})
+    st.dataframe(objective_table(row), hide_index=True)
     keys = {f"g{i}": name for i, name in enumerate(CONSTRAINTS, 1)}
     keys.update({key: key.replace("_", " ") for key in row["residuals"] if key not in keys})
     st.dataframe([

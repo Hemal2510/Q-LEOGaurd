@@ -159,10 +159,10 @@ def run_experiment(config):
             ) for burn in burns)
             times = np.array([epoch, end])
             return Observations(
-                events[0], events[1:], observations, np.asarray(inputs["mean_equinoctial_delta"]),
-                times, np.asarray(inputs["formation_squared_deviation"]),
+                events[0], events[1:], observations, inputs.get("mean_equinoctial_delta"),
+                times, inputs.get("formation_squared_deviation"),
                 tuple(inputs["minimum_partner_distances_m"]), times,
-                np.asarray(inputs["debris_impact_rate_s"]), inputs["disposal_propellant_kg"],
+                inputs.get("debris_impact_rate_s"), inputs["disposal_propellant_kg"],
             )
 
         selected, rows = optimize_grid(plans, mission, observe, weights)
@@ -176,12 +176,26 @@ def run_experiment(config):
             before, after = mass_chain(spacecraft.mass_kg, plan.dv_j_m_s, spacecraft.isp_s)
             durations = burn_durations(before, plan.dv_j_m_s, spacecraft.isp_s, spacecraft.thrust_max_n)
             fuel = spacecraft.mass_kg - after[-1]
+        terms = {key: asdict(value) for key, value in row.objective_terms.items()}
+        if not terms:
+            for j, (weight, scale) in enumerate(zip(weights.weights, weights.scales), 1):
+                key = f"f{j}"
+                value = row.f.get(key)
+                raw = None
+                if value is not None:
+                    raw = {"capped_distance_m": -value * scale} if j == 1 else {"fuel_kg": value * scale}
+                terms[key] = {"raw": raw, "normalized": value, "weight": weight, "scale": scale,
+                              "contribution": 0. if weight == 0 else (weight * value if value is not None else None),
+                              "unavailable_reason": None if value is not None else
+                              ("Candidate rejected before propagation" if j == 1 else "Outside baseline evaluator")}
         candidates.append({
             "id": i, "plan": asdict(plan) if plan is not None else None, "feasible": row.feasible,
             "score": row.j_total, "objectives": row.f, "residuals": row.g, "classes": row.g_class,
+            "objective_terms": terms, "soft_cost": row.soft_cost,
             "rejections": {key: values[values > 0] for key, values in row.g.items() if np.any(values > 0)},
             "fuel_kg": fuel, "burn_durations_s": durations,
             "delta_v_m_s": 0. if plan is None else plan.dv_total_m_s,
+            "per_burn_delta_v_m_s": [] if plan is None else plan.dv_j_m_s,
         })
     times = np.linspace(epoch, end, 361)
     trajectories = {}
@@ -214,5 +228,8 @@ def run_experiment(config):
         "gravitational_parameter_m3_s2": MU_EARTH_M3_S2,
         "software": {pkg: version(pkg) for pkg in ("numpy", "scipy")},
         "candidates": candidates, "encounters": comparisons,
+        "ranked_ids": [row["id"] for row in sorted(
+            (row for row in candidates if row["feasible"]), key=lambda row: (row["score"], row["id"]),
+        )],
         "times_s": times, "trajectories_m": trajectories, "separation_m": separation,
     })

@@ -1,6 +1,6 @@
 """Top-k finite fleet search with additive local scores and pair constraints."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations, product
 from math import isfinite
 from time import perf_counter
@@ -55,6 +55,8 @@ class FleetPlan:
     selected_options: tuple[Option, ...]
     fuel_by_spacecraft_kg: tuple[float, ...] | None
     pairs: tuple[tuple[str, str, PairCheck], ...]
+    shared_residuals: dict[str, float] = field(default_factory=dict)
+    coupled_contributions: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,8 @@ class FleetResult:
     assignments_screened: int
     pair_evaluations: int
     elapsed_s: float
+    feasible_assignments_seen: int = 0
+    pruned_nodes: int = 0
 
 
 PairEvaluator = Callable[[str, Option, str, Option], Iterable[PairCheck]]
@@ -81,13 +85,15 @@ def optimize_fleet(
     method: str = "branch_and_bound",
     node_budget: int | None = None,
     fuel_kg: Callable[[str, Option], float] | None = None,
+    shared_constraints: Callable[[dict[str, Option]], dict[str, float]] | None = None,
+    coupled_cost: Callable[[tuple[tuple[str, str, PairCheck], ...]], dict[str, float]] | None = None,
 ) -> FleetResult:
     """Search named candidate sets, each containing exactly one no-burn option.
 
     Local evaluations must include full local checks and fixed-object screening.
     The pair evaluator must cover the declared controlled-object horizons.
-    Any cross-object effects on objectives or shared resources fall outside the
-    additive model and must be represented separately before using this bound.
+    Shared hard residuals are checked on complete assignments. Coupled costs
+    must be finite and nonnegative so the additive lower bound remains valid.
     """
     if (type(top_k) is not int or top_k < 1 or not choices
             or method not in ("enumeration", "branch_and_bound")
@@ -118,7 +124,7 @@ def optimize_fleet(
     root_bound = sum(row[indices[0]] for row, indices in zip(scores, available))
     ranked = []
     cache = {}
-    nodes = screened = 0
+    nodes = screened = feasible_seen = pruned = 0
     truncated = False
 
     def pair(i, a, j, b):
@@ -139,7 +145,7 @@ def optimize_fleet(
         return True
 
     def accept(indices):
-        nonlocal screened
+        nonlocal screened, feasible_seen
         screened += 1
         evidence = tuple(
             (names[i], names[j], check)
@@ -148,7 +154,17 @@ def optimize_fleet(
         )
         if any(not check.feasible for _, _, check in evidence):
             return
-        plan_score = sum(scores[i][index] for i, index in enumerate(indices))
+        selected = tuple(groups[i][index] for i, index in enumerate(indices))
+        shared = {} if shared_constraints is None else shared_constraints(dict(zip(names, selected)))
+        if not all(map(isfinite, shared.values())):
+            raise ValueError("Shared constraints require finite signed residuals")
+        if any(value > 0 for value in shared.values()):
+            return
+        feasible_seen += 1
+        coupled = {} if coupled_cost is None else coupled_cost(evidence)
+        if any(not isfinite(value) or value < 0 for value in coupled.values()):
+            raise ValueError("Coupled costs must be finite and nonnegative")
+        plan_score = sum(scores[i][index] for i, index in enumerate(indices)) + sum(coupled.values())
         if len(ranked) == top_k and (plan_score, indices) >= (ranked[-1].score, ranked[-1].indices):
             return
         components = {}
@@ -162,13 +178,13 @@ def optimize_fleet(
                 if not isfinite(value) or value < 0:
                     raise ValueError("Reported fuel must be finite and nonnegative")
                 fuel.append(value)
-        selected = tuple(groups[i][index] for i, index in enumerate(indices))
         ranked.append(FleetPlan(indices, plan_score, components, selected,
-                                tuple(fuel) if fuel_kg is not None else None, evidence))
+                                tuple(fuel) if fuel_kg is not None else None, evidence, shared, coupled))
         ranked.sort(key=lambda plan: (plan.score, plan.indices))
         del ranked[top_k:]
 
     def search(prefix):
+        nonlocal pruned
         j = len(prefix)
         for index in available[j]:
             if not visit():
@@ -177,6 +193,7 @@ def optimize_fleet(
             cheapest_completion = (*current, *(options[0] for options in available[len(current):]))
             lower = sum(scores[i][choice] for i, choice in enumerate(cheapest_completion))
             if len(ranked) == top_k and lower > ranked[-1].score:
+                pruned += 1
                 continue
             if j + 1 == len(groups):
                 accept(current)
@@ -184,6 +201,8 @@ def optimize_fleet(
                 search(current)
                 if truncated:
                     return
+            else:
+                pruned += 1
 
     if method == "enumeration":
         for indices in product(*available):
@@ -202,4 +221,5 @@ def optimize_fleet(
     else:
         status = "feasible_maneuver"
     bound = root_bound if truncated else (ranked[0].score if ranked else None)
-    return FleetResult(names, status, tuple(ranked), not truncated, bound, nodes, screened, len(cache), perf_counter() - started)
+    return FleetResult(names, status, tuple(ranked), not truncated, bound, nodes, screened, len(cache),
+                       perf_counter() - started, feasible_seen, pruned)
