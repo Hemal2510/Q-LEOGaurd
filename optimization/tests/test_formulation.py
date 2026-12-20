@@ -5,7 +5,7 @@ import pytest
 from scipy.stats import ncx2
 
 from config import MU_EARTH_M3_S2, PolicyConfig
-from classical.grid import optimize_grid
+from classical.grid import optimize_grid, rank_grid
 from evaluation.formulation import (
     BurnObservations, Encounter, Mission, ObjectiveConfig, Observations, SoftLimit,
     evaluate,
@@ -57,6 +57,20 @@ def plan(dv=.5, start=100.):
 
 def burn_observation():
     return BurnObservations(AXIS, -.1, 300000., 500., 10., 20., OWN, 5700.)
+
+
+def test_exact_grid_returns_ranked_feasible_alternatives(mission):
+    low, high = plan(.4), plan(.8)
+
+    def observe(candidate):
+        if candidate is None:
+            return observations(event(10))
+        return observations(burns=(burn_observation(),))
+
+    result = rank_grid((high, low), mission, observe, top_k=2)
+    assert result.status == "feasible_maneuver"
+    assert len(result.rows) == 3
+    assert tuple(candidate for candidate, _ in result.alternatives) == (low, high)
 
 
 def test_every_equation_returns_a_result_and_soft_penalties_do_not_relax_constraints(mission):
