@@ -85,6 +85,10 @@ class Arc:
     trajectory: Trajectory
 
 
+class BurnHorizonError(ValueError):
+    """A candidate's impulse epochs cannot be propagated on the declared horizon."""
+
+
 def build_arcs(
     initial: StateVector, end_s: float, spacecraft: SpacecraftParams, plan: BurnPlan | None = None,
 ) -> tuple[tuple[Arc, ...], tuple[AppliedBurn, ...]]:
@@ -100,7 +104,7 @@ def build_arcs(
         ) / 2
         if (not np.isfinite(midpoint).all() or np.any(np.diff(midpoint) <= 0)
                 or midpoint[0] < start or midpoint[-1] > end_s):
-            raise ValueError("Burn midpoints must be ordered inside the propagation horizon")
+            raise BurnHorizonError("Burn midpoints must be ordered inside the propagation horizon")
         for time, dv, direction in zip(midpoint, plan.dv_j_m_s, plan.u_rtn):
             coast = propagate(y, start, float(time))
             arcs.append(Arc(start, float(time), coast))

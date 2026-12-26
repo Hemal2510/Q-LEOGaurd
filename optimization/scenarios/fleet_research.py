@@ -1,7 +1,8 @@
 """End-to-end synthetic fleet experiments for CLI and Streamlit."""
 
 from dataclasses import asdict
-from itertools import combinations
+from importlib.metadata import version
+from itertools import combinations, product
 from math import cos, prod, sin
 from time import perf_counter
 
@@ -60,7 +61,7 @@ def synthetic_fleet(satellites=2, max_burns=2, conjunctions=1):
                       "validation_step_s": 1., "validation_agreement_m": .5})
 
 
-def run_fleet_experiment(config):
+def run_fleet_experiment(config, *, export_instance=False, precompute_pairs=False):
     started = perf_counter()
     base, actors, fixed = (config[key] for key in ("base", "actors", "fixed"))
     if not actors or not fixed or set(actors) & set(fixed):
@@ -89,12 +90,15 @@ def run_fleet_experiment(config):
         ordered = [fixed[primary], *(value for key, value in fixed.items() if key != primary)]
         case = dict(base, name=name, solver="expanded", states=[actor["state"], *(x["state"] for x in ordered)],
                     plans=actor["plans"], spacecraft=actor["spacecraft"],
+                    nominal_tca_s=actor.get("nominal_tca_s", base["nominal_tca_s"]),
                     hard_body_radii_m=[x["combined_radius_m"] for x in ordered],
                     initial_covariance_diagonals=[actor["covariance_diagonal"], *(x["covariance_diagonal"] for x in ordered)])
         result = run_experiment(case)
         local[name] = result["candidates"]
         options = []
         for row in local[name]:
+            if "invalid_definition" in row:
+                continue
             plan = None if row["plan"] is None else BurnPlan(**row["plan"])
             evaluation = EvaluationResult(float(row["score"]), row["objectives"],
                                           {k: np.asarray(value, dtype=float) for k, value in row["residuals"].items()},
@@ -119,8 +123,15 @@ def run_fleet_experiment(config):
                                 policy["sigma_mag"], policy["sigma_ang_rad"])
         return tracks[key]
 
+    pair_cache = {}
+
     def pair(a, option_a, b, option_b):
-        return screen_pair(track(a, option_a), track(b, option_b), (window,), step_s=step)
+        key = (a, id(option_a), b, id(option_b))
+        if not (precompute_pairs or export_instance):
+            return screen_pair(track(a, option_a), track(b, option_b), (window,), step_s=step)
+        if key not in pair_cache:
+            pair_cache[key] = screen_pair(track(a, option_a), track(b, option_b), (window,), step_s=step)
+        return pair_cache[key]
 
     def fuel(name, option):
         return metadata[name, id(option)]["fuel_kg"]
@@ -136,12 +147,22 @@ def run_fleet_experiment(config):
         )}
 
     prepared_s = perf_counter() - started
+    pair_preparation_s = 0.
+    if precompute_pairs:
+        for a, b in combinations(choices, 2):
+            for option_a, option_b in product(choices[a], choices[b]):
+                if option_a.evaluation.feasible and option_b.evaluation.feasible:
+                    pair(a, option_a, b, option_b)
+        pair_preparation_s = perf_counter() - started - prepared_s
+    precomputed_pair_count = len(pair_cache)
     result = optimize_fleet(choices, pair, method=config["method"], top_k=config["top_k"],
                             node_budget=config["node_budget"], fuel_kg=fuel, shared_constraints=shared,
                             coupled_cost=coupled)
     optimization_s = perf_counter() - started
     alternatives = [{
-        "indices": item.indices, "score": item.score, "objective_components": item.objective_components,
+        "indices": [metadata[name, id(option)]["id"]
+                    for name, option in zip(result.spacecraft, item.selected_options)],
+        "score": item.score, "objective_components": item.objective_components,
         "commands": {name: metadata[name, id(option)] for name, option in zip(result.spacecraft, item.selected_options)},
         "pairs": [{"first": a, "second": b, **asdict(check)} for a, b, check in item.pairs],
         "shared_residuals": item.shared_residuals,
@@ -188,17 +209,55 @@ def run_fleet_experiment(config):
                                    "distance_error_m": discrepancy,
                                    "pass": distance >= floor and discrepancy <= config["validation_agreement_m"]
                                    and check.feasible})
+    with_replay_s = perf_counter() - started
+    instance = None
+    if export_instance:
+        pair_rows = []
+        for first, second in combinations(choices, 2):
+            for a, b in product(choices[first], choices[second]):
+                if not a.evaluation.feasible or not b.evaluation.feasible:
+                    continue
+                evidence = tuple((first, second, check) for check in pair(first, a, second, b))
+                pair_rows.append({
+                    "first": first, "first_candidate": metadata[first, id(a)]["id"],
+                    "second": second, "second_candidate": metadata[second, id(b)]["id"],
+                    "incompatible": any(not check.feasible for _, _, check in evidence),
+                    "checks": [asdict(check) for _, _, check in evidence],
+                    "preference_cost": sum(coupled(evidence).values()),
+                })
+        exact = result if result.certified else optimize_fleet(
+            choices, pair, method="enumeration", top_k=config["top_k"],
+            fuel_kg=fuel, shared_constraints=shared, coupled_cost=coupled,
+        )
+        instance = {
+            "schema": "q-leoguard.finite-fleet", "schema_version": 1,
+            "scenario": config, "software": {package: version(package) for package in ("numpy", "scipy")},
+            "spacecraft_order": list(choices), "spacecraft_candidates": local,
+            "objective_configuration": base["objectives"], "pair_table": pair_rows,
+            "shared_limits": {"fuel_kg": limit},
+            "classical_reference": {
+                "status": exact.status, "method": config["method"] if exact is result else "enumeration",
+                "lower_bound": exact.lower_bound, "solutions": [
+                    {"candidate_ids": [metadata[name, id(option)]["id"]
+                                       for name, option in zip(exact.spacecraft, plan.selected_options)],
+                     "cost": plan.score} for plan in exact.alternatives
+                ],
+            },
+        }
     return json_data({"config": config, "status": result.status,
                       "validation_status": "passed" if validation and all(row["pass"] for row in validation) else
                       ("failed" if validation else "no_selected_plan"),
-                      "grid_size": prod(len(group) for group in choices.values()),
-                      "local_candidate_count": sum(map(len, choices.values())),
+                      "grid_size": prod(len(group) for group in local.values()),
+                      "local_candidate_count": sum(map(len, local.values())),
                       "alternatives": alternatives, "local_candidates": local, "times_s": samples,
                       "trajectories_m": trajectories, "separation_m": separation,
                       "encounters": encounter_rows, "independent_replay": validation,
-                      "timing_s": {"local_preparation": prepared_s, "search": result.elapsed_s,
-                                   "optimization_total": optimization_s, "with_replay": perf_counter() - started},
+                      "timing_s": {"local_preparation": prepared_s, "pair_preparation": pair_preparation_s,
+                                   "search": result.elapsed_s,
+                                   "optimization_total": optimization_s, "with_replay": with_replay_s},
                       "search": {"certified": result.certified, "lower_bound": result.lower_bound,
                                  "nodes": result.nodes_visited, "complete_evaluations": result.assignments_screened,
                                  "pair_evaluations": result.pair_evaluations,
-                                 "feasible_seen": result.feasible_assignments_seen, "pruned_nodes": result.pruned_nodes}})
+                                 "precomputed_pairs": precomputed_pair_count,
+                                 "feasible_seen": result.feasible_assignments_seen, "pruned_nodes": result.pruned_nodes},
+                      **({"optimization_instance": instance} if export_instance else {})})

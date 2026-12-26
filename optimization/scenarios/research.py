@@ -71,6 +71,7 @@ def preset(name):
             "preparation_s": 10, "recovery_s": 20, "disposal_propellant_kg": 2,
             "mean_equinoctial_delta": [0] * 6, "minimum_partner_distances_m": [],
             "formation_squared_deviation": [0, 0], "debris_impact_rate_s": [0, 0],
+            "formation_required": False,
         },
     })
 
@@ -91,10 +92,21 @@ def run_experiment(config):
     maxima = config["max_burns"]
     if type(maxima) is not int or maxima < 1:
         raise ValueError("Maximum burn count must be a positive integer")
-    plans = [BurnPlan(**plan) for plan in config["plans"]]
-    if any(p.n > maxima or not np.isfinite(p.t_b_s).all() or not np.isfinite(p.dv_total_m_s)
-           or p.dv_total_m_s <= 0 for p in plans):
-        raise ValueError("Every plan needs finite times, positive delta-v and an allowed burn count")
+    plans, rejected_definitions = [], {}
+    candidate_ids = [0]
+    for candidate_id, definition in enumerate(config["plans"], start=1):
+        try:
+            plan = BurnPlan(**definition)
+            if (plan.n > maxima or not np.isfinite(plan.t_b_s).all()
+                    or not np.isfinite(plan.dv_total_m_s) or plan.dv_total_m_s <= 0):
+                raise ValueError("Plans require finite times, positive delta-v and an allowed burn count")
+            if config["solver"] == "single" and plan.n != 1:
+                raise ValueError("The acceptance solver requires exactly one burn per active candidate")
+        except (ValueError, TypeError, OverflowError) as error:
+            rejected_definitions[candidate_id] = (definition, str(error))
+        else:
+            plans.append(plan)
+            candidate_ids.append(candidate_id)
     radii = np.asarray(config["hard_body_radii_m"], dtype=float)
     diagonals = np.asarray(config["initial_covariance_diagonals"], dtype=float)
     if (radii.shape != (len(states) - 1,) or diagonals.shape != (len(states), 6)
@@ -124,10 +136,9 @@ def run_experiment(config):
         geometry[plan] = arcs, burns, events
         return geometry[plan]
 
+    formation_required = None
     if config["solver"] == "single":
-        if any(plan.n != 1 for plan in plans) or any(
-            weight and i not in (0, 2) for i, weight in enumerate(weights.weights)
-        ):
+        if any(weight and i not in (0, 2) for i, weight in enumerate(weights.weights)):
             raise ValueError("The acceptance solver supports one burn and only f1/f3 weights. Use expanded for other terms.")
         scenario = Scenario(config["name"], own, primary, nominal, float(radii[0]),
                             covariances[0][:3, :3], covariances[1][:3, :3], spacecraft)
@@ -140,6 +151,11 @@ def run_experiment(config):
         best = result.best.evaluation if result.best is not None else None
     else:
         inputs = config["synthetic_mission"]
+        formation_required = inputs.get("formation_required")
+        if formation_required is not None and type(formation_required) is not bool:
+            raise ValueError("formation_required must be a boolean declaration")
+        if formation_required and not inputs.get("minimum_partner_distances_m"):
+            raise ValueError("Required formation safety has no partner distance evidence")
         windows = ("allowed_windows", "preferred_windows", "upload_windows", "telemetry_windows", "existing_burns")
         mission = Mission(
             epoch, nominal, spacecraft, policy, maxima,
@@ -186,17 +202,44 @@ def run_experiment(config):
                     raw = {"capped_distance_m": -value * scale} if j == 1 else {"fuel_kg": value * scale}
                 terms[key] = {"raw": raw, "normalized": value, "weight": weight, "scale": scale,
                               "contribution": 0. if weight == 0 else (weight * value if value is not None else None),
-                              "unavailable_reason": None if value is not None else
-                              ("Candidate rejected before propagation" if j == 1 else "Outside baseline evaluator")}
+                              "unavailable_reason": None if value is not None else (
+                                  "Candidate rejected before propagation"
+                                  if "burn_horizon" in row.g or j == 1 else "Outside baseline evaluator"
+                              )}
+        constraint_status = {}
+        for j in range(1, 24):
+            key = f"g{j}"
+            if key in row.g and row.g[key].size:
+                constraint_status[key] = "available"
+            elif key in row.g and (key != "g20" or formation_required is False):
+                constraint_status[key] = "inapplicable"
+            else:
+                constraint_status[key] = "unavailable"
+        objective_status = {key: "available" if term["normalized"] is not None else "unavailable"
+                            for key, term in terms.items()}
+        if formation_required is False and objective_status["f8"] == "unavailable":
+            objective_status["f8"] = "inapplicable"
         candidates.append({
-            "id": i, "plan": asdict(plan) if plan is not None else None, "feasible": row.feasible,
+            "id": candidate_ids[i], "plan": asdict(plan) if plan is not None else None, "feasible": row.feasible,
             "score": row.j_total, "objectives": row.f, "residuals": row.g, "classes": row.g_class,
             "objective_terms": terms, "soft_cost": row.soft_cost,
+            "objective_status": objective_status, "constraint_status": constraint_status,
             "rejections": {key: values[values > 0] for key, values in row.g.items() if np.any(values > 0)},
             "fuel_kg": fuel, "burn_durations_s": durations,
             "delta_v_m_s": 0. if plan is None else plan.dv_total_m_s,
             "per_burn_delta_v_m_s": [] if plan is None else plan.dv_j_m_s,
         })
+    for candidate_id, (definition, error) in rejected_definitions.items():
+        candidates.append({
+            "id": candidate_id, "plan": definition, "invalid_definition": error,
+            "feasible": False, "score": np.inf, "objectives": {}, "objective_terms": {},
+            "objective_status": {f"f{j}": "unavailable" for j in range(1, 12)},
+            "constraint_status": {f"g{j}": "unavailable" for j in range(1, 24)},
+            "residuals": {"candidate_definition": [1.]}, "classes": {"candidate_definition": "C"},
+            "rejections": {"candidate_definition": [1.]}, "soft_cost": 0.,
+            "fuel_kg": None, "burn_durations_s": [], "delta_v_m_s": None, "per_burn_delta_v_m_s": [],
+        })
+    candidates.sort(key=lambda row: row["id"])
     times = np.linspace(epoch, end, 361)
     trajectories = {}
     comparisons = []
@@ -224,7 +267,8 @@ def run_experiment(config):
     return json_data({
         "config": config, "status": "no_feasible_candidate" if index is None else
         ("feasible_no_burn" if index == 0 else "feasible_maneuver"),
-        "selected_id": index, "optimizer_runtime_s": runtime, "candidate_count": len(rows),
+        "selected_id": None if index is None else candidate_ids[index],
+        "optimizer_runtime_s": runtime, "candidate_count": len(candidates),
         "gravitational_parameter_m3_s2": MU_EARTH_M3_S2,
         "software": {pkg: version(pkg) for pkg in ("numpy", "scipy")},
         "candidates": candidates, "encounters": comparisons,

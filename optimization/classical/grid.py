@@ -5,6 +5,8 @@ from time import perf_counter
 from typing import Callable, Iterable
 
 from evaluation.formulation import Mission, ObjectiveConfig, Observations, SoftLimit, evaluate
+from mathematics.trajectory import BurnHorizonError
+import numpy as np
 from models import BurnPlan, EvaluationResult
 
 
@@ -44,8 +46,20 @@ def rank_grid(
     if type(top_k) is not int or top_k < 1:
         raise ValueError("top_k must be a positive integer")
     start = perf_counter()
-    rows = tuple((plan, evaluate(plan, mission, observe(plan), objectives, soft_limits(plan)))
-                 for plan in (None, *candidates))
+    rows = []
+    for plan in (None, *candidates):
+        try:
+            observations = observe(plan)
+        except BurnHorizonError:
+            if plan is None:
+                raise
+            rejection = {"burn_horizon": np.array([1.0])}
+            rows.append((plan, EvaluationResult(
+                float("inf"), {}, rejection, {"burn_horizon": "C"}, False,
+            )))
+            continue
+        rows.append((plan, evaluate(plan, mission, observations, objectives, soft_limits(plan))))
+    rows = tuple(rows)
     alternatives = tuple(sorted((row for row in rows if row[1].feasible),
                                 key=lambda row: row[1].j_total)[:top_k])
     if not alternatives:

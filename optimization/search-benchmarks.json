@@ -1,0 +1,141 @@
+{
+  "description": "Seeded pair-constraint search with synthetic costs; no orbital propagation",
+  "python": "3.12.6",
+  "numpy": "2.5.4",
+  "cases": [
+    {
+      "satellites": 2,
+      "choices_per_satellite": 5,
+      "grid_size": 25,
+      "seed": 20261221,
+      "node_budget": 20000,
+      "branch_and_bound": {
+        "status": "feasible_maneuver",
+        "certified": true,
+        "best_score": 231.0,
+        "best_indices": [
+          3,
+          4
+        ],
+        "lower_bound": 231.0,
+        "absolute_gap_bound": 0.0,
+        "elapsed_s": 0.00026870000874623656,
+        "nodes_visited": 15,
+        "assignments_screened": 5,
+        "pair_evaluations": 5
+      },
+      "enumeration": {
+        "status": "feasible_maneuver",
+        "certified": true,
+        "best_score": 231.0,
+        "best_indices": [
+          3,
+          4
+        ],
+        "lower_bound": 231.0,
+        "absolute_gap_bound": 0.0,
+        "elapsed_s": 0.0002641999744810164,
+        "nodes_visited": 25,
+        "assignments_screened": 25,
+        "pair_evaluations": 25
+      }
+    },
+    {
+      "satellites": 4,
+      "choices_per_satellite": 5,
+      "grid_size": 625,
+      "seed": 20261221,
+      "node_budget": 20000,
+      "branch_and_bound": {
+        "status": "feasible_maneuver",
+        "certified": true,
+        "best_score": 1484.0,
+        "best_indices": [
+          2,
+          4,
+          1,
+          4
+        ],
+        "lower_bound": 1484.0,
+        "absolute_gap_bound": 0.0,
+        "elapsed_s": 0.0013930000131949782,
+        "nodes_visited": 170,
+        "assignments_screened": 39,
+        "pair_evaluations": 97
+      },
+      "enumeration": {
+        "status": "feasible_maneuver",
+        "certified": true,
+        "best_score": 1484.0,
+        "best_indices": [
+          2,
+          4,
+          1,
+          4
+        ],
+        "lower_bound": 1484.0,
+        "absolute_gap_bound": 0.0,
+        "elapsed_s": 0.0041223999578505754,
+        "nodes_visited": 625,
+        "assignments_screened": 625,
+        "pair_evaluations": 150
+      }
+    },
+    {
+      "satellites": 6,
+      "choices_per_satellite": 5,
+      "grid_size": 15625,
+      "seed": 20261221,
+      "node_budget": 20000,
+      "branch_and_bound": {
+        "status": "feasible_maneuver",
+        "certified": true,
+        "best_score": 1791.0,
+        "best_indices": [
+          2,
+          2,
+          0,
+          0,
+          3,
+          0
+        ],
+        "lower_bound": 1791.0,
+        "absolute_gap_bound": 0.0,
+        "elapsed_s": 0.005263800034299493,
+        "nodes_visited": 325,
+        "assignments_screened": 55,
+        "pair_evaluations": 288
+      },
+      "enumeration": null
+    },
+    {
+      "satellites": 8,
+      "choices_per_satellite": 5,
+      "grid_size": 390625,
+      "seed": 20261221,
+      "node_budget": 20000,
+      "branch_and_bound": {
+        "status": "feasible_maneuver",
+        "certified": true,
+        "best_score": 3142.0,
+        "best_indices": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "lower_bound": 3142.0,
+        "absolute_gap_bound": 0.0,
+        "elapsed_s": 0.018266999977640808,
+        "nodes_visited": 965,
+        "assignments_screened": 40,
+        "pair_evaluations": 458
+      },
+      "enumeration": null
+    }
+  ]
+}

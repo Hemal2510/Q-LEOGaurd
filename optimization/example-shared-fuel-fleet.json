@@ -1,0 +1,3003 @@
+{
+  "schema": "q-leoguard.finite-fleet",
+  "schema_version": 1,
+  "scenario": {
+    "base": {
+      "schema_version": 1,
+      "name": "Synthetic fleet",
+      "expected": null,
+      "solver": "expanded",
+      "end_s": 750.0,
+      "screening_step_s": 10.0,
+      "nominal_tca_s": 600.0,
+      "spacecraft": {
+        "mass_kg": 500.0,
+        "isp_s": 220.0,
+        "thrust_max_n": 20.0,
+        "tau_max_s": 1800.0,
+        "t_cool_s": 20,
+        "tau_duty_max_s": 3600.0,
+        "w_duty_s": 86400.0,
+        "dv_max_m_s": 10.0,
+        "dv_min_fire_m_s": 0.01,
+        "a_struct_max_m_s2": 5.0,
+        "m_fuel_avail_kg": 20.0,
+        "m_reserve_kg": 5.0,
+        "cd": 2.2,
+        "area_m2": 4.0,
+        "theta_th_max_k": 350.0,
+        "k_th_k_s": 0.05,
+        "tau_th_s": 600.0,
+        "theta_env_k": 280.0,
+        "bc_min_j": 200000.0,
+        "omega_slew_rad_s": 0.1,
+        "t_settle_s": 1
+      },
+      "policy": {
+        "d_safe_m": 100,
+        "d_cap_m": 5000.0,
+        "pc_max": 0.0001,
+        "pc_floor": 1e-12,
+        "d_safe_secondary_m": 100,
+        "d_pref_secondary_m": 3000.0,
+        "pc_max_secondary": 0.0001,
+        "t_min_lead_s": 60,
+        "t_sep_s": 3600.0,
+        "h_min_m": 300000,
+        "h_max_m": 800000,
+        "d_min_partner_m": 5000.0,
+        "sigma_max_m": 1000.0,
+        "k_age_m_s": 0,
+        "tau_verify_s": 4,
+        "t_corr_s": 10,
+        "tau_lat_s": 2,
+        "tau_up_s": 2,
+        "tau_review_s": 2,
+        "l_max_s": 157788000.0,
+        "sigma_mag": 0.01,
+        "sigma_ang_rad": 0.0087,
+        "eps_imp": 0.05
+      },
+      "max_burns": 2,
+      "objectives": {
+        "weights": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "scales": [
+          1000,
+          1,
+          1,
+          3600,
+          1,
+          1000,
+          3600,
+          1,
+          1,
+          3600,
+          1
+        ],
+        "orbit_scales": [
+          1000,
+          0.001,
+          0.001,
+          0.001,
+          0.001,
+          0.01
+        ],
+        "turn_scale_rad": 3.141592653589793,
+        "lead_cap_s": 86400
+      },
+      "synthetic_mission": {
+        "allowed_windows": [
+          [
+            0,
+            750.0
+          ]
+        ],
+        "preferred_windows": [
+          [
+            0,
+            750.0
+          ]
+        ],
+        "upload_windows": [
+          [
+            0,
+            750.0
+          ]
+        ],
+        "telemetry_windows": [
+          [
+            0,
+            750.0
+          ]
+        ],
+        "existing_burns": [],
+        "plan_submit_s": 0,
+        "authorized": true,
+        "initial_thrust_axis_eci": [
+          0,
+          1,
+          0
+        ],
+        "initial_temperature_k": 280,
+        "orbit_data_epoch_s": 0,
+        "disposal_plan_exists": true,
+        "constant_service_demand": 0.75,
+        "direction_margin_rad": -0.1,
+        "battery_without_plan_j": 300000,
+        "burn_and_slew_energy_j": 500,
+        "preparation_s": 10,
+        "recovery_s": 20,
+        "disposal_propellant_kg": 2,
+        "minimum_partner_distances_m": [],
+        "formation_required": false
+      }
+    },
+    "actors": {
+      "SC-1": {
+        "state": {
+          "r_m": [
+            7000000.0,
+            0.0,
+            0.0
+          ],
+          "v_m_s": [
+            0.0,
+            7546.053290107542,
+            0.0
+          ],
+          "t_s": 0.0
+        },
+        "primary": "T-1",
+        "covariance_diagonal": [
+          4,
+          4,
+          4,
+          1e-05,
+          1e-05,
+          1e-05
+        ],
+        "plans": [
+          {
+            "dv_total_m_s": 1.0,
+            "t_b_s": [
+              100.0
+            ],
+            "u_rtn": [
+              [
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "alpha": [
+              1.0
+            ]
+          },
+          {
+            "dv_total_m_s": 0.5,
+            "t_b_s": [
+              100.0
+            ],
+            "u_rtn": [
+              [
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "alpha": [
+              1.0
+            ]
+          },
+          {
+            "dv_total_m_s": 1.0,
+            "t_b_s": [
+              85.0,
+              450.0
+            ],
+            "u_rtn": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "alpha": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "spacecraft": {
+          "mass_kg": 500.0,
+          "isp_s": 220.0,
+          "thrust_max_n": 20.0,
+          "tau_max_s": 1800.0,
+          "t_cool_s": 20,
+          "tau_duty_max_s": 3600.0,
+          "w_duty_s": 86400.0,
+          "dv_max_m_s": 10.0,
+          "dv_min_fire_m_s": 0.01,
+          "a_struct_max_m_s2": 5.0,
+          "m_fuel_avail_kg": 20.0,
+          "m_reserve_kg": 5.0,
+          "cd": 2.2,
+          "area_m2": 4.0,
+          "theta_th_max_k": 350.0,
+          "k_th_k_s": 0.05,
+          "tau_th_s": 600.0,
+          "theta_env_k": 280.0,
+          "bc_min_j": 200000.0,
+          "omega_slew_rad_s": 0.1,
+          "t_settle_s": 1
+        }
+      },
+      "SC-2": {
+        "state": {
+          "r_m": [
+            -7000000.0,
+            8.572527594031472e-10,
+            0.0
+          ],
+          "v_m_s": [
+            -9.241250007925555e-13,
+            -7546.053290107542,
+            0.0
+          ],
+          "t_s": 0.0
+        },
+        "primary": "T-2",
+        "covariance_diagonal": [
+          4,
+          4,
+          4,
+          1e-05,
+          1e-05,
+          1e-05
+        ],
+        "plans": [
+          {
+            "dv_total_m_s": 1.0,
+            "t_b_s": [
+              100.0
+            ],
+            "u_rtn": [
+              [
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "alpha": [
+              1.0
+            ]
+          },
+          {
+            "dv_total_m_s": 0.5,
+            "t_b_s": [
+              100.0
+            ],
+            "u_rtn": [
+              [
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "alpha": [
+              1.0
+            ]
+          },
+          {
+            "dv_total_m_s": 1.0,
+            "t_b_s": [
+              85.0,
+              450.0
+            ],
+            "u_rtn": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "alpha": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "spacecraft": {
+          "mass_kg": 500.0,
+          "isp_s": 220.0,
+          "thrust_max_n": 20.0,
+          "tau_max_s": 1800.0,
+          "t_cool_s": 20,
+          "tau_duty_max_s": 3600.0,
+          "w_duty_s": 86400.0,
+          "dv_max_m_s": 10.0,
+          "dv_min_fire_m_s": 0.01,
+          "a_struct_max_m_s2": 5.0,
+          "m_fuel_avail_kg": 20.0,
+          "m_reserve_kg": 5.0,
+          "cd": 2.2,
+          "area_m2": 4.0,
+          "theta_th_max_k": 350.0,
+          "k_th_k_s": 0.05,
+          "tau_th_s": 600.0,
+          "theta_env_k": 280.0,
+          "bc_min_j": 200000.0,
+          "omega_slew_rad_s": 0.1,
+          "t_settle_s": 1
+        }
+      }
+    },
+    "fixed": {
+      "T-1": {
+        "state": {
+          "r_m": [
+            7000100.292952553,
+            26.477076824434334,
+            -111807.20752064788
+          ],
+          "v_m_s": [
+            -0.6736410820794916,
+            7545.945172542244,
+            159.61118548735485
+          ],
+          "t_s": 0.0
+        },
+        "covariance_diagonal": [
+          4,
+          4,
+          4,
+          1e-05,
+          1e-05,
+          1e-05
+        ],
+        "combined_radius_m": 2.0
+      },
+      "T-2": {
+        "state": {
+          "r_m": [
+            -7000100.292952553,
+            -26.477076823577068,
+            -111807.20752064788
+          ],
+          "v_m_s": [
+            0.6736410820785674,
+            -7545.945172542244,
+            159.61118548735485
+          ],
+          "t_s": 0.0
+        },
+        "covariance_diagonal": [
+          4,
+          4,
+          4,
+          1e-05,
+          1e-05,
+          1e-05
+        ],
+        "combined_radius_m": 2.0
+      }
+    },
+    "top_k": 3,
+    "method": "branch_and_bound",
+    "node_budget": null,
+    "fleet_fuel_limit_kg": 0.35,
+    "pair_distance_m": 100.0,
+    "pair_radius_m": 2.0,
+    "pair_pc_max": 0.0001,
+    "pair_preference": {
+      "distance_m": 14000100.0,
+      "scale_m": 100.0,
+      "weight": 0.01
+    },
+    "validation_step_s": 1.0,
+    "validation_agreement_m": 0.5
+  },
+  "software": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "spacecraft_order": [
+    "SC-1",
+    "SC-2"
+  ],
+  "spacecraft_candidates": {
+    "SC-1": [
+      {
+        "id": 0,
+        "plan": null,
+        "feasible": false,
+        "score": 0.0,
+        "objectives": {
+          "f1": -2.8931024176079052e-11,
+          "f2": 3.037171474769116,
+          "f3": -0.0,
+          "f4": -0.0,
+          "f6": 0.0,
+          "f7": 0.0,
+          "f9": 0.0,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            99.99999997106897
+          ],
+          "g2": [
+            0.10883601262064894
+          ],
+          "g3": [
+            -13999899.999999953,
+            -0.0001
+          ],
+          "g4": [
+            -20.0
+          ],
+          "g5": [
+            -15.0
+          ],
+          "g6": [
+            -10.0
+          ],
+          "g7": [],
+          "g8": [],
+          "g9": [],
+          "g10": [],
+          "g11": [],
+          "g12": [],
+          "g13": [],
+          "g14": [],
+          "g15": [],
+          "g16": [],
+          "g17": [],
+          "g18": [],
+          "g19": [],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -0.0
+          ],
+          "g22": [],
+          "g23": [
+            0.0,
+            -18.0
+          ],
+          "burn_count": [
+            -2.0
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 2.8931024176079052e-08,
+              "capped_distance_m": 2.8931024176079052e-08
+            },
+            "normalized": -2.8931024176079052e-11,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.10893601262064895,
+              "log10_excess": 3.037171474769116
+            },
+            "normalized": 3.037171474769116,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": -0.0
+            },
+            "normalized": -0.0,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": -0.0,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 0.0,
+              "capped_lead_s": 0.0
+            },
+            "normalized": -0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 0,
+              "direction_change_rad": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "inapplicable",
+          "g8": "inapplicable",
+          "g9": "inapplicable",
+          "g10": "inapplicable",
+          "g11": "inapplicable",
+          "g12": "inapplicable",
+          "g13": "inapplicable",
+          "g14": "inapplicable",
+          "g15": "inapplicable",
+          "g16": "inapplicable",
+          "g17": "inapplicable",
+          "g18": "inapplicable",
+          "g19": "inapplicable",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "inapplicable",
+          "g23": "available"
+        },
+        "rejections": {
+          "g1": [
+            99.99999997106897
+          ],
+          "g2": [
+            0.10883601262064894
+          ]
+        },
+        "fuel_kg": 0.0,
+        "burn_durations_s": [],
+        "delta_v_m_s": 0.0,
+        "per_burn_delta_v_m_s": []
+      },
+      {
+        "id": 1,
+        "plan": {
+          "dv_total_m_s": 1.0,
+          "t_b_s": [
+            100.0
+          ],
+          "u_rtn": [
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "alpha": [
+            1.0
+          ]
+        },
+        "feasible": true,
+        "score": 0.23169998329463756,
+        "objectives": {
+          "f1": -0.4710142414105599,
+          "f2": -8.0,
+          "f3": 0.23169998329463756,
+          "f4": -0.1388888888888889,
+          "f6": 0.0,
+          "f7": 0.011457126469362488,
+          "f9": 1.0,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            -371.0142414105599
+          ],
+          "g2": [
+            -0.0001
+          ],
+          "g3": [
+            -14000045.889460012,
+            -0.0001
+          ],
+          "g4": [
+            -19.768300016705364
+          ],
+          "g5": [
+            -14.768300016705362
+          ],
+          "g6": [
+            -9.0
+          ],
+          "g7": [
+            -1775.0057929470602
+          ],
+          "g8": [
+            -0.1,
+            -91.78727265972358
+          ],
+          "g9": [
+            -0.99
+          ],
+          "g10": [
+            -3575.00579294706
+          ],
+          "g11": [
+            -414.9949227340137,
+            -100.0
+          ],
+          "g12": [
+            -100.0
+          ],
+          "g13": [
+            0.0
+          ],
+          "g14": [
+            0.0,
+            -94.0
+          ],
+          "g15": [
+            -99500.0
+          ],
+          "g16": [
+            -68.75028964735299
+          ],
+          "g17": [
+            -4.959981455407773
+          ],
+          "g18": [
+            -321863.0,
+            -174425.2213725755,
+            -0.9997349422289024
+          ],
+          "g19": [],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -100.0
+          ],
+          "g22": [
+            -461.00579294706006
+          ],
+          "g23": [
+            0.0,
+            -17.76830001670536
+          ],
+          "burn_count": [
+            -1.0
+          ],
+          "impulse_validity": [
+            -266.4316248313609
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 471.0142414105599,
+              "capped_distance_m": 471.0142414105599
+            },
+            "normalized": -0.4710142414105599,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.0,
+              "log10_excess": -8.0
+            },
+            "normalized": -8.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": 0.23169998329463756
+            },
+            "normalized": 0.23169998329463756,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": 0.23169998329463756,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 500.0,
+              "capped_lead_s": 500.0
+            },
+            "normalized": -0.1388888888888889,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 41.245655289704956
+            },
+            "normalized": 0.011457126469362488,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 1,
+              "direction_change_rad": 0.0
+            },
+            "normalized": 1.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "available",
+          "g8": "available",
+          "g9": "available",
+          "g10": "available",
+          "g11": "available",
+          "g12": "available",
+          "g13": "available",
+          "g14": "available",
+          "g15": "available",
+          "g16": "available",
+          "g17": "available",
+          "g18": "available",
+          "g19": "inapplicable",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "available",
+          "g23": "available"
+        },
+        "rejections": {},
+        "fuel_kg": 0.23169998329461805,
+        "burn_durations_s": [
+          24.99420705293993
+        ],
+        "delta_v_m_s": 1.0,
+        "per_burn_delta_v_m_s": [
+          1.0
+        ]
+      },
+      {
+        "id": 2,
+        "plan": {
+          "dv_total_m_s": 0.5,
+          "t_b_s": [
+            100.0
+          ],
+          "u_rtn": [
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "alpha": [
+            1.0
+          ]
+        },
+        "feasible": true,
+        "score": 0.11586341597848099,
+        "objectives": {
+          "f1": -0.23839200579722453,
+          "f2": -8.0,
+          "f3": 0.11586341597848099,
+          "f4": -0.1388888888888889,
+          "f6": 0.0,
+          "f7": 0.008853864927366478,
+          "f9": 1.0,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            -138.39200579722453
+          ],
+          "g2": [
+            -0.0001
+          ],
+          "g3": [
+            -13999994.62246235,
+            -0.0001
+          ],
+          "g4": [
+            -19.88413658402152
+          ],
+          "g5": [
+            -14.884136584021519
+          ],
+          "g6": [
+            -9.5
+          ],
+          "g7": [
+            -1787.501448348641
+          ],
+          "g8": [
+            -0.1,
+            -91.85462471797727
+          ],
+          "g9": [
+            -0.49
+          ],
+          "g10": [
+            -3587.501448348641
+          ],
+          "g11": [
+            -427.4986985615369,
+            -100.0
+          ],
+          "g12": [
+            -100.0
+          ],
+          "g13": [
+            0.0
+          ],
+          "g14": [
+            0.0,
+            -94.0
+          ],
+          "g15": [
+            -99500.0
+          ],
+          "g16": [
+            -69.37507241743202
+          ],
+          "g17": [
+            -4.9599907287783305
+          ],
+          "g18": [
+            -321863.0,
+            -176281.41815826297,
+            -0.999867475004813
+          ],
+          "g19": [],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -100.0
+          ],
+          "g22": [
+            -473.5014483486409
+          ],
+          "g23": [
+            0.0,
+            -17.88413658402152
+          ],
+          "burn_count": [
+            -1.0
+          ],
+          "impulse_validity": [
+            -278.9272802329415
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 238.39200579722453,
+              "capped_distance_m": 238.39200579722453
+            },
+            "normalized": -0.23839200579722453,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.0,
+              "log10_excess": -8.0
+            },
+            "normalized": -8.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": 0.11586341597848099
+            },
+            "normalized": 0.11586341597848099,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": 0.11586341597848099,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 500.0,
+              "capped_lead_s": 500.0
+            },
+            "normalized": -0.1388888888888889,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 31.87391373851932
+            },
+            "normalized": 0.008853864927366478,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 1,
+              "direction_change_rad": 0.0
+            },
+            "normalized": 1.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "available",
+          "g8": "available",
+          "g9": "available",
+          "g10": "available",
+          "g11": "available",
+          "g12": "available",
+          "g13": "available",
+          "g14": "available",
+          "g15": "available",
+          "g16": "available",
+          "g17": "available",
+          "g18": "available",
+          "g19": "inapplicable",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "available",
+          "g23": "available"
+        },
+        "rejections": {},
+        "fuel_kg": 0.11586341597848104,
+        "burn_durations_s": [
+          12.498551651359076
+        ],
+        "delta_v_m_s": 0.5,
+        "per_burn_delta_v_m_s": [
+          0.5
+        ]
+      },
+      {
+        "id": 3,
+        "plan": {
+          "dv_total_m_s": 1.0,
+          "t_b_s": [
+            85.0,
+            450.0
+          ],
+          "u_rtn": [
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "alpha": [
+            0.5,
+            0.5
+          ]
+        },
+        "feasible": true,
+        "score": 0.23169998329463756,
+        "objectives": {
+          "f1": -0.3117698682816809,
+          "f2": -8.0,
+          "f3": 0.23169998329463756,
+          "f4": -0.14305555555555555,
+          "f6": 0.0,
+          "f7": 0.017707126469362483,
+          "f9": 2.1252532272455964,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            -211.76986828168089
+          ],
+          "g2": [
+            -0.0001
+          ],
+          "g3": [
+            -14000000.432256883,
+            -0.0001
+          ],
+          "g4": [
+            -19.768300016705364
+          ],
+          "g5": [
+            -14.768300016705362
+          ],
+          "g6": [
+            -9.0
+          ],
+          "g7": [
+            -1787.501448348641,
+            -1787.504344598419
+          ],
+          "g8": [
+            -0.1,
+            -77.01632585990814,
+            -0.1,
+            -347.56650216310913
+          ],
+          "g9": [
+            -0.49,
+            -0.49
+          ],
+          "g10": [
+            -332.5014483486409,
+            -3575.00579294706
+          ],
+          "g11": [
+            -77.49716760524086,
+            -85.0
+          ],
+          "g12": [
+            -85.0,
+            -287.50434459841915
+          ],
+          "g13": [
+            0.0,
+            0.0
+          ],
+          "g14": [
+            0.0,
+            -79.0,
+            -444.0
+          ],
+          "g15": [
+            -99500.0,
+            -99000.0
+          ],
+          "g16": [
+            -69.37507241743202,
+            -69.02793653875449
+          ],
+          "g17": [
+            -4.959981455407773
+          ],
+          "g18": [
+            -321863.00000000186,
+            -176281.41815825738,
+            -0.9998674750048128,
+            -321898.7905497048,
+            -174461.0307215415,
+            -0.9997400551514558
+          ],
+          "g19": [
+            -332.5014483486409
+          ],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -85.0
+          ],
+          "g22": [
+            -123.50434459841915
+          ],
+          "g23": [
+            0.0,
+            -17.76830001670536
+          ],
+          "burn_count": [
+            0.0
+          ],
+          "impulse_validity": [
+            -278.9272802329418,
+            -278.9881174541384
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 311.7698682816809,
+              "capped_distance_m": 311.7698682816809
+            },
+            "normalized": -0.3117698682816809,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.0,
+              "log10_excess": -8.0
+            },
+            "normalized": -8.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": 0.23169998329463756
+            },
+            "normalized": 0.23169998329463756,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": 0.23169998329463756,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 515.0,
+              "capped_lead_s": 515.0
+            },
+            "normalized": -0.14305555555555555,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 63.74565528970494
+            },
+            "normalized": 0.017707126469362483,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 2,
+              "direction_change_rad": 0.393494618553178
+            },
+            "normalized": 2.1252532272455964,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "available",
+          "g8": "available",
+          "g9": "available",
+          "g10": "available",
+          "g11": "available",
+          "g12": "available",
+          "g13": "available",
+          "g14": "available",
+          "g15": "available",
+          "g16": "available",
+          "g17": "available",
+          "g18": "available",
+          "g19": "available",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "available",
+          "g23": "available"
+        },
+        "rejections": {},
+        "fuel_kg": 0.2316999832945612,
+        "burn_durations_s": [
+          12.498551651359076,
+          12.495655401580855
+        ],
+        "delta_v_m_s": 1.0,
+        "per_burn_delta_v_m_s": [
+          0.5,
+          0.5
+        ]
+      }
+    ],
+    "SC-2": [
+      {
+        "id": 0,
+        "plan": null,
+        "feasible": false,
+        "score": 0.0,
+        "objectives": {
+          "f1": -5.084031961267996e-11,
+          "f2": 3.0371714747691163,
+          "f3": -0.0,
+          "f4": -0.0,
+          "f6": 0.0,
+          "f7": 0.0,
+          "f9": 0.0,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            99.99999994915969
+          ],
+          "g2": [
+            0.108836012620649
+          ],
+          "g3": [
+            -13999899.999999987,
+            -0.0001
+          ],
+          "g4": [
+            -20.0
+          ],
+          "g5": [
+            -15.0
+          ],
+          "g6": [
+            -10.0
+          ],
+          "g7": [],
+          "g8": [],
+          "g9": [],
+          "g10": [],
+          "g11": [],
+          "g12": [],
+          "g13": [],
+          "g14": [],
+          "g15": [],
+          "g16": [],
+          "g17": [],
+          "g18": [],
+          "g19": [],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -0.0
+          ],
+          "g22": [],
+          "g23": [
+            0.0,
+            -18.0
+          ],
+          "burn_count": [
+            -2.0
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 5.0840319612679964e-08,
+              "capped_distance_m": 5.0840319612679964e-08
+            },
+            "normalized": -5.084031961267996e-11,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.108936012620649,
+              "log10_excess": 3.0371714747691163
+            },
+            "normalized": 3.0371714747691163,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": -0.0
+            },
+            "normalized": -0.0,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": -0.0,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 0.0,
+              "capped_lead_s": 0.0
+            },
+            "normalized": -0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 0,
+              "direction_change_rad": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "inapplicable",
+          "g8": "inapplicable",
+          "g9": "inapplicable",
+          "g10": "inapplicable",
+          "g11": "inapplicable",
+          "g12": "inapplicable",
+          "g13": "inapplicable",
+          "g14": "inapplicable",
+          "g15": "inapplicable",
+          "g16": "inapplicable",
+          "g17": "inapplicable",
+          "g18": "inapplicable",
+          "g19": "inapplicable",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "inapplicable",
+          "g23": "available"
+        },
+        "rejections": {
+          "g1": [
+            99.99999994915969
+          ],
+          "g2": [
+            0.108836012620649
+          ]
+        },
+        "fuel_kg": 0.0,
+        "burn_durations_s": [],
+        "delta_v_m_s": 0.0,
+        "per_burn_delta_v_m_s": []
+      },
+      {
+        "id": 1,
+        "plan": {
+          "dv_total_m_s": 1.0,
+          "t_b_s": [
+            100.0
+          ],
+          "u_rtn": [
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "alpha": [
+            1.0
+          ]
+        },
+        "feasible": true,
+        "score": 0.23169998329463756,
+        "objectives": {
+          "f1": -0.471014241431345,
+          "f2": -8.0,
+          "f3": 0.23169998329463756,
+          "f4": -0.1388888888888889,
+          "f6": 0.0,
+          "f7": 0.011457126469362488,
+          "f9": 1.0,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            -371.014241431345
+          ],
+          "g2": [
+            -0.0001
+          ],
+          "g3": [
+            -14000045.889459992,
+            -0.0001
+          ],
+          "g4": [
+            -19.768300016705364
+          ],
+          "g5": [
+            -14.768300016705362
+          ],
+          "g6": [
+            -9.0
+          ],
+          "g7": [
+            -1775.0057929470602
+          ],
+          "g8": [
+            -0.1,
+            -62.79680080437848
+          ],
+          "g9": [
+            -0.99
+          ],
+          "g10": [
+            -3575.00579294706
+          ],
+          "g11": [
+            -414.99492273401313,
+            -100.0
+          ],
+          "g12": [
+            -100.0
+          ],
+          "g13": [
+            0.0
+          ],
+          "g14": [
+            0.0,
+            -94.0
+          ],
+          "g15": [
+            -99500.0
+          ],
+          "g16": [
+            -68.75028964735299
+          ],
+          "g17": [
+            -4.959981455407773
+          ],
+          "g18": [
+            -321863.00000000093,
+            -174425.22137257922,
+            -0.9997349422289027
+          ],
+          "g19": [],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -100.0
+          ],
+          "g22": [
+            -461.00579294706006
+          ],
+          "g23": [
+            0.0,
+            -17.76830001670536
+          ],
+          "burn_count": [
+            -1.0
+          ],
+          "impulse_validity": [
+            -266.4316248313608
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 471.014241431345,
+              "capped_distance_m": 471.014241431345
+            },
+            "normalized": -0.471014241431345,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.0,
+              "log10_excess": -8.0
+            },
+            "normalized": -8.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": 0.23169998329463756
+            },
+            "normalized": 0.23169998329463756,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": 0.23169998329463756,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 500.0,
+              "capped_lead_s": 500.0
+            },
+            "normalized": -0.1388888888888889,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 41.245655289704956
+            },
+            "normalized": 0.011457126469362488,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 1,
+              "direction_change_rad": 0.0
+            },
+            "normalized": 1.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "available",
+          "g8": "available",
+          "g9": "available",
+          "g10": "available",
+          "g11": "available",
+          "g12": "available",
+          "g13": "available",
+          "g14": "available",
+          "g15": "available",
+          "g16": "available",
+          "g17": "available",
+          "g18": "available",
+          "g19": "inapplicable",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "available",
+          "g23": "available"
+        },
+        "rejections": {},
+        "fuel_kg": 0.23169998329461805,
+        "burn_durations_s": [
+          24.99420705293993
+        ],
+        "delta_v_m_s": 1.0,
+        "per_burn_delta_v_m_s": [
+          1.0
+        ]
+      },
+      {
+        "id": 2,
+        "plan": {
+          "dv_total_m_s": 0.5,
+          "t_b_s": [
+            100.0
+          ],
+          "u_rtn": [
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "alpha": [
+            1.0
+          ]
+        },
+        "feasible": true,
+        "score": 0.11586341597848099,
+        "objectives": {
+          "f1": -0.2383920058172475,
+          "f2": -8.0,
+          "f3": 0.11586341597848099,
+          "f4": -0.1388888888888889,
+          "f6": 0.0,
+          "f7": 0.008853864927366478,
+          "f9": 1.0,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            -138.3920058172475
+          ],
+          "g2": [
+            -0.0001
+          ],
+          "g3": [
+            -13999994.622462356,
+            -0.0001
+          ],
+          "g4": [
+            -19.88413658402152
+          ],
+          "g5": [
+            -14.884136584021519
+          ],
+          "g6": [
+            -9.5
+          ],
+          "g7": [
+            -1787.501448348641
+          ],
+          "g8": [
+            -0.1,
+            -62.729448746124795
+          ],
+          "g9": [
+            -0.49
+          ],
+          "g10": [
+            -3587.501448348641
+          ],
+          "g11": [
+            -427.49869856153657,
+            -100.0
+          ],
+          "g12": [
+            -100.0
+          ],
+          "g13": [
+            0.0
+          ],
+          "g14": [
+            0.0,
+            -94.0
+          ],
+          "g15": [
+            -99500.0
+          ],
+          "g16": [
+            -69.37507241743202
+          ],
+          "g17": [
+            -4.9599907287783305
+          ],
+          "g18": [
+            -321863.0,
+            -176281.41815826297,
+            -0.999867475004813
+          ],
+          "g19": [],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -100.0
+          ],
+          "g22": [
+            -473.5014483486409
+          ],
+          "g23": [
+            0.0,
+            -17.88413658402152
+          ],
+          "burn_count": [
+            -1.0
+          ],
+          "impulse_validity": [
+            -278.9272802329416
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 238.3920058172475,
+              "capped_distance_m": 238.3920058172475
+            },
+            "normalized": -0.2383920058172475,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.0,
+              "log10_excess": -8.0
+            },
+            "normalized": -8.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": 0.11586341597848099
+            },
+            "normalized": 0.11586341597848099,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": 0.11586341597848099,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 500.0,
+              "capped_lead_s": 500.0
+            },
+            "normalized": -0.1388888888888889,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 31.87391373851932
+            },
+            "normalized": 0.008853864927366478,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 1,
+              "direction_change_rad": 0.0
+            },
+            "normalized": 1.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "available",
+          "g8": "available",
+          "g9": "available",
+          "g10": "available",
+          "g11": "available",
+          "g12": "available",
+          "g13": "available",
+          "g14": "available",
+          "g15": "available",
+          "g16": "available",
+          "g17": "available",
+          "g18": "available",
+          "g19": "inapplicable",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "available",
+          "g23": "available"
+        },
+        "rejections": {},
+        "fuel_kg": 0.11586341597848104,
+        "burn_durations_s": [
+          12.498551651359076
+        ],
+        "delta_v_m_s": 0.5,
+        "per_burn_delta_v_m_s": [
+          0.5
+        ]
+      },
+      {
+        "id": 3,
+        "plan": {
+          "dv_total_m_s": 1.0,
+          "t_b_s": [
+            85.0,
+            450.0
+          ],
+          "u_rtn": [
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "alpha": [
+            0.5,
+            0.5
+          ]
+        },
+        "feasible": true,
+        "score": 0.23169998329463756,
+        "objectives": {
+          "f1": -0.3117698682991564,
+          "f2": -8.0,
+          "f3": 0.23169998329463756,
+          "f4": -0.14305555555555555,
+          "f6": 0.0,
+          "f7": 0.017707126469362483,
+          "f9": 2.125253227245596,
+          "f10": 0.0
+        },
+        "residuals": {
+          "g1": [
+            -211.76986829915643
+          ],
+          "g2": [
+            -0.0001
+          ],
+          "g3": [
+            -14000000.432256874,
+            -0.0001
+          ],
+          "g4": [
+            -19.768300016705364
+          ],
+          "g5": [
+            -14.768300016705362
+          ],
+          "g6": [
+            -9.0
+          ],
+          "g7": [
+            -1787.501448348641,
+            -1787.504344598419
+          ],
+          "g8": [
+            -0.1,
+            -47.567747604193926,
+            -0.1,
+            -347.56650216310913
+          ],
+          "g9": [
+            -0.49,
+            -0.49
+          ],
+          "g10": [
+            -332.5014483486409,
+            -3575.00579294706
+          ],
+          "g11": [
+            -77.4971676052404,
+            -85.0
+          ],
+          "g12": [
+            -85.0,
+            -287.50434459841915
+          ],
+          "g13": [
+            0.0,
+            0.0
+          ],
+          "g14": [
+            0.0,
+            -79.0,
+            -444.0
+          ],
+          "g15": [
+            -99500.0,
+            -99000.0
+          ],
+          "g16": [
+            -69.37507241743202,
+            -69.02793653875449
+          ],
+          "g17": [
+            -4.959981455407773
+          ],
+          "g18": [
+            -321862.99999999907,
+            -176281.41815826297,
+            -0.9998674750048129,
+            -321898.79054970574,
+            -174461.03072154988,
+            -0.9997400551514565
+          ],
+          "g19": [
+            -332.5014483486409
+          ],
+          "g20": [],
+          "g21": [
+            -998.0,
+            -85.0
+          ],
+          "g22": [
+            -123.50434459841915
+          ],
+          "g23": [
+            0.0,
+            -17.76830001670536
+          ],
+          "burn_count": [
+            0.0
+          ],
+          "impulse_validity": [
+            -278.9272802329416,
+            -278.98811745413815
+          ]
+        },
+        "classes": {
+          "g17": "A",
+          "g21": "A",
+          "g12": "B",
+          "g13": "B",
+          "g14": "B",
+          "g22": "B",
+          "g4": "C",
+          "g5": "C",
+          "g6": "C",
+          "g7": "C",
+          "g8": "C",
+          "g9": "C",
+          "g10": "C",
+          "g11": "C",
+          "g15": "C",
+          "g16": "C",
+          "g19": "C",
+          "g1": "D",
+          "g2": "D",
+          "g3": "D",
+          "g18": "D",
+          "g20": "D",
+          "g23": "D",
+          "burn_count": "C",
+          "impulse_validity": "C"
+        },
+        "objective_terms": {
+          "f1": {
+            "raw": {
+              "miss_distance_m": 311.7698682991564,
+              "capped_distance_m": 311.7698682991564
+            },
+            "normalized": -0.3117698682991564,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f2": {
+            "raw": {
+              "probability": 0.0,
+              "log10_excess": -8.0
+            },
+            "normalized": -8.0,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f3": {
+            "raw": {
+              "fuel_kg": 0.23169998329463756
+            },
+            "normalized": 0.23169998329463756,
+            "weight": 1.0,
+            "scale": 1.0,
+            "contribution": 0.23169998329463756,
+            "unavailable_reason": null
+          },
+          "f4": {
+            "raw": {
+              "lead_s": 515.0,
+              "capped_lead_s": 515.0
+            },
+            "normalized": -0.14305555555555555,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f5": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Mean equinoctial differences were not supplied"
+          },
+          "f6": {
+            "raw": {
+              "squared_distance_deficit_m2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 1000.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f7": {
+            "raw": {
+              "downtime_s": 63.74565528970494
+            },
+            "normalized": 0.017707126469362483,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f8": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Formation deviation history was not supplied"
+          },
+          "f9": {
+            "raw": {
+              "burn_count": 2,
+              "direction_change_rad": 0.3934946185531777
+            },
+            "normalized": 2.125253227245596,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f10": {
+            "raw": {
+              "squared_time_offset_s2": 0.0
+            },
+            "normalized": 0.0,
+            "weight": 0.0,
+            "scale": 3600.0,
+            "contribution": 0.0,
+            "unavailable_reason": null
+          },
+          "f11": {
+            "raw": null,
+            "normalized": null,
+            "weight": 0.0,
+            "scale": 1.0,
+            "contribution": 0.0,
+            "unavailable_reason": "Debris impact-rate history was not supplied"
+          }
+        },
+        "soft_cost": 0,
+        "objective_status": {
+          "f1": "available",
+          "f2": "available",
+          "f3": "available",
+          "f4": "available",
+          "f5": "unavailable",
+          "f6": "available",
+          "f7": "available",
+          "f8": "inapplicable",
+          "f9": "available",
+          "f10": "available",
+          "f11": "unavailable"
+        },
+        "constraint_status": {
+          "g1": "available",
+          "g2": "available",
+          "g3": "available",
+          "g4": "available",
+          "g5": "available",
+          "g6": "available",
+          "g7": "available",
+          "g8": "available",
+          "g9": "available",
+          "g10": "available",
+          "g11": "available",
+          "g12": "available",
+          "g13": "available",
+          "g14": "available",
+          "g15": "available",
+          "g16": "available",
+          "g17": "available",
+          "g18": "available",
+          "g19": "available",
+          "g20": "inapplicable",
+          "g21": "available",
+          "g22": "available",
+          "g23": "available"
+        },
+        "rejections": {},
+        "fuel_kg": 0.2316999832945612,
+        "burn_durations_s": [
+          12.498551651359076,
+          12.495655401580855
+        ],
+        "delta_v_m_s": 1.0,
+        "per_burn_delta_v_m_s": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "objective_configuration": {
+    "weights": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "scales": [
+      1000,
+      1,
+      1,
+      3600,
+      1,
+      1000,
+      3600,
+      1,
+      1,
+      3600,
+      1
+    ],
+    "orbit_scales": [
+      1000,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.01
+    ],
+    "turn_scale_rad": 3.141592653589793,
+    "lead_cap_s": 86400
+  },
+  "pair_table": [
+    {
+      "first": "SC-1",
+      "first_candidate": 1,
+      "second": "SC-2",
+      "second_candidate": 1,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 19.530747140012146,
+          "distance_m": 13999999.999999998,
+          "probability": 0.0,
+          "distance_residual_m": -13999899.999999998,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.010000000000372529
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 1,
+      "second": "SC-2",
+      "second_candidate": 2,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 106.24927582567953,
+          "distance_m": 13999999.999999998,
+          "probability": 0.0,
+          "distance_residual_m": -13999899.999999998,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.010000000000372529
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 1,
+      "second": "SC-2",
+      "second_candidate": 3,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 0.0,
+          "distance_m": 14000000.0,
+          "probability": 0.0,
+          "distance_residual_m": -13999900.0,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.01
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 2,
+      "second": "SC-2",
+      "second_candidate": 1,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 106.24927582567953,
+          "distance_m": 13999999.999999998,
+          "probability": 0.0,
+          "distance_residual_m": -13999899.999999998,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.010000000000372529
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 2,
+      "second": "SC-2",
+      "second_candidate": 2,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 106.24927582567953,
+          "distance_m": 13999999.999999998,
+          "probability": 0.0,
+          "distance_residual_m": -13999899.999999998,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.010000000000372529
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 2,
+      "second": "SC-2",
+      "second_candidate": 3,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 0.0,
+          "distance_m": 14000000.0,
+          "probability": 0.0,
+          "distance_residual_m": -13999900.0,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.01
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 3,
+      "second": "SC-2",
+      "second_candidate": 1,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 0.0,
+          "distance_m": 14000000.0,
+          "probability": 0.0,
+          "distance_residual_m": -13999900.0,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.01
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 3,
+      "second": "SC-2",
+      "second_candidate": 2,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 0.0,
+          "distance_m": 14000000.0,
+          "probability": 0.0,
+          "distance_residual_m": -13999900.0,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.01
+    },
+    {
+      "first": "SC-1",
+      "first_candidate": 3,
+      "second": "SC-2",
+      "second_candidate": 3,
+      "incompatible": false,
+      "checks": [
+        {
+          "label": "Full validation horizon",
+          "tca_s": 0.0,
+          "distance_m": 14000000.0,
+          "probability": 0.0,
+          "distance_residual_m": -13999900.0,
+          "probability_residual": -0.0001
+        }
+      ],
+      "preference_cost": 0.01
+    }
+  ],
+  "shared_limits": {
+    "fuel_kg": 0.35
+  },
+  "classical_reference": {
+    "status": "feasible_maneuver",
+    "method": "branch_and_bound",
+    "lower_bound": 0.2417268319573345,
+    "solutions": [
+      {
+        "candidate_ids": [
+          2,
+          2
+        ],
+        "cost": 0.2417268319573345
+      },
+      {
+        "candidate_ids": [
+          2,
+          3
+        ],
+        "cost": 0.35756339927311853
+      },
+      {
+        "candidate_ids": [
+          3,
+          2
+        ],
+        "cost": 0.35756339927311853
+      }
+    ]
+  }
+}
