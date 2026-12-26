@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from itertools import combinations, product
-from math import isfinite
+from math import isfinite, isnan
 from time import perf_counter
 from typing import Callable, Iterable
 
@@ -29,6 +29,8 @@ class PairCheck:
     probability: float | None
     distance_residual_m: float
     probability_residual: float | None
+    timing_residuals: dict[str, dict[str, float]] = field(default_factory=dict)
+    probability_tca_s: float | None = None
 
     def __post_init__(self):
         if not all(map(isfinite, (self.tca_s, self.distance_m, self.distance_residual_m))) or self.distance_m < 0:
@@ -37,12 +39,14 @@ class PairCheck:
             raise ValueError("Probability evidence and residual must be supplied together")
         if self.probability is not None and (not 0 <= self.probability <= 1 or not isfinite(self.probability_residual)):
             raise ValueError("Invalid pair probability evidence")
+        if any(isnan(value) for residuals in self.timing_residuals.values() for value in residuals.values()):
+            raise ValueError("Undefined event timing evidence")
 
     @property
     def feasible(self):
         return self.distance_residual_m <= 0 and (
             self.probability_residual is None or self.probability_residual <= 0
-        )
+        ) and all(value <= 0 for residuals in self.timing_residuals.values() for value in residuals.values())
 
 
 @dataclass(frozen=True)

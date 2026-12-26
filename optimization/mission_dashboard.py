@@ -10,7 +10,7 @@ import streamlit as st
 
 from benchmark_orbital import orbital_benchmarks
 from classical.candidates import burn_grid
-from evaluation.objectives import PROFILES
+from evaluation.objectives import BWM_PROFILE, WEIGHT_PROFILES
 from scenarios.fleet_research import run_fleet_experiment, synthetic_fleet
 from scenarios.research import CONSTRAINTS, OBJECTIVES, json_data
 
@@ -43,21 +43,22 @@ def render_fleet():
         count = controls[0].number_input("Controlled satellites", min_value=1, value=2, step=1)
         threats = controls[1].number_input("Fixed objects per satellite", min_value=1, value=1, step=1)
         burns = controls[2].number_input("Maximum burns", min_value=1, value=2, step=1)
-        profile = controls[3].selectbox("Weight profile", [*PROFILES, "Custom"])
-        template = synthetic_fleet(count, burns, threats)
+        profile = controls[3].selectbox("Weight profile", [*WEIGHT_PROFILES, "Custom"])
+        template = synthetic_fleet(count, burns, threats, profile=BWM_PROFILE if profile == BWM_PROFILE else None)
         base = template["base"]["objectives"]
-        weight_inputs = list(PROFILES.get(profile, base["weights"]))
+        weight_inputs = list(WEIGHT_PROFILES.get(profile, base["weights"]))
         with st.expander("Objective weights and normalization", expanded=True):
             st.caption("Provisional engineering weights. Set the physical normalization scales separately.")
-            st.caption("The generated scenarios lack mean-element, formation-history and debris-rate models. "
-                       "Supply data in JSON or set f5, f8 and f11 to zero.")
-            cols = st.columns(3)
-            for i, name in enumerate(OBJECTIVES):
-                weight_inputs[i] = cols[i % 3].slider(
-                    f"f{i+1} · {name}", min_value=0., max_value=5., step=.05,
-                    value=float(weight_inputs[i]), key=f"weight:{profile}:{i}",
-                )
-            numeric = st.checkbox("Use exact numerical weights from the table")
+            st.caption("The provisional BWM profile enables two-body mean elements at the scenario end. "
+                       "Formation-history and debris-rate observations require scenario data.")
+            if profile != BWM_PROFILE:
+                cols = st.columns(3)
+                for i, name in enumerate(OBJECTIVES):
+                    weight_inputs[i] = cols[i % 3].slider(
+                        f"f{i+1} · {name}", min_value=0., max_value=5., step=.05,
+                        value=float(weight_inputs[i]), key=f"weight:{profile}:{i}",
+                    )
+            numeric = profile == BWM_PROFILE or st.checkbox("Use exact numerical weights from the table")
             edited = st.data_editor([
                 {"Term": f"f{i+1}", "Weight": weight_inputs[i], "Scale": float(scale)}
                 for i, scale in enumerate(base["scales"])
@@ -74,7 +75,7 @@ def render_fleet():
             st.caption("Edit each spacecraft’s state, hardware and plans, the fixed object states, and the search policy. "
                        "Paste a saved scenario to reproduce it.")
             config_text = st.text_area("Fleet scenario JSON", json.dumps(template, indent=2), height=370,
-                                       key=f"fleet:{count}:{threats}:{burns}")
+                                       key=f"fleet:{count}:{threats}:{burns}:{profile == BWM_PROFILE}")
             use_config_weights = st.checkbox("Use weights and scales from the scenario JSON")
         if st.button("Run fleet optimizer", type="primary"):
             st.session_state.pop("fleet_result", None)
@@ -84,12 +85,15 @@ def render_fleet():
                 if not use_config_weights:
                     objective["weights"] = weight_inputs.copy()
                     objective["scales"] = [row["Scale"] for row in edited]
+                    if profile == BWM_PROFILE:
+                        config["base"].setdefault("orbit_evaluation_epoch_s", config["base"]["end_s"])
                 disabled = []
                 if skip_missing:
                     mission = config["base"]["synthetic_mission"]
                     for i, key in ((4, "mean_equinoctial_delta"), (7, "formation_squared_deviation"),
                                    (10, "debris_impact_rate_s")):
-                        if mission.get(key) is None and objective["weights"][i]:
+                        computed = i == 4 and "orbit_evaluation_epoch_s" in config["base"]
+                        if not computed and mission.get(key) is None and objective["weights"][i]:
                             objective["weights"][i] = 0
                             disabled.append(f"f{i+1}")
                 config["profile"] = {"name": "Scenario JSON" if use_config_weights else profile,

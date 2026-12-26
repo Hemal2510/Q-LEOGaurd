@@ -46,12 +46,14 @@ def replay(state, spacecraft, plan, end_s, step_s):
     return arcs
 
 
-def replay_minimum(first, second, step_s):
+def replay_minimum(first, second, step_s, *, window=None):
     """Minimize geometric separation on independently sampled overlapping arcs."""
     minima = []
     for a, b, x in first:
         for c, d, y in second:
             start, end = max(a, c), min(b, d)
+            if window is not None:
+                start, end = max(start, window[0]), min(end, window[1])
             if start > end:
                 continue
 

@@ -1,6 +1,6 @@
 {
   "schema": "q-leoguard.finite-fleet",
-  "schema_version": 1,
+  "schema_version": 2,
   "scenario": {
     "base": {
       "schema_version": 1,
@@ -2819,7 +2819,9 @@
           "distance_m": 13999999.999999998,
           "probability": 0.0,
           "distance_residual_m": -13999899.999999998,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 19.530747140012146
         }
       ],
       "preference_cost": 0.010000000000372529
@@ -2837,7 +2839,9 @@
           "distance_m": 13999999.999999998,
           "probability": 0.0,
           "distance_residual_m": -13999899.999999998,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 106.24927582567953
         }
       ],
       "preference_cost": 0.010000000000372529
@@ -2855,7 +2859,9 @@
           "distance_m": 14000000.0,
           "probability": 0.0,
           "distance_residual_m": -13999900.0,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 0.0
         }
       ],
       "preference_cost": 0.01
@@ -2873,7 +2879,9 @@
           "distance_m": 13999999.999999998,
           "probability": 0.0,
           "distance_residual_m": -13999899.999999998,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 106.24927582567953
         }
       ],
       "preference_cost": 0.010000000000372529
@@ -2891,7 +2899,9 @@
           "distance_m": 13999999.999999998,
           "probability": 0.0,
           "distance_residual_m": -13999899.999999998,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 106.24927582567953
         }
       ],
       "preference_cost": 0.010000000000372529
@@ -2909,7 +2919,9 @@
           "distance_m": 14000000.0,
           "probability": 0.0,
           "distance_residual_m": -13999900.0,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 0.0
         }
       ],
       "preference_cost": 0.01
@@ -2927,7 +2939,9 @@
           "distance_m": 14000000.0,
           "probability": 0.0,
           "distance_residual_m": -13999900.0,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 0.0
         }
       ],
       "preference_cost": 0.01
@@ -2945,7 +2959,9 @@
           "distance_m": 14000000.0,
           "probability": 0.0,
           "distance_residual_m": -13999900.0,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 0.0
         }
       ],
       "preference_cost": 0.01
@@ -2963,7 +2979,9 @@
           "distance_m": 14000000.0,
           "probability": 0.0,
           "distance_residual_m": -13999900.0,
-          "probability_residual": -0.0001
+          "probability_residual": -0.0001,
+          "timing_residuals": {},
+          "probability_tca_s": 0.0
         }
       ],
       "preference_cost": 0.01

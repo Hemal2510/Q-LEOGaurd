@@ -13,6 +13,12 @@ PROFILES = {
     "Fuel priority": (.2, .1, 3, .1, .1, .1, .1, .1, .1, .1, .1),
 }
 
+# Exact linear BWM solution, expressed as rational weights in f1–f11 order.
+BWM_PROFILE = "BWM provisional"
+WEIGHT_PROFILES = PROFILES | {BWM_PROFILE: tuple(
+    numerator / 1111 for numerator in (0, 432, 168, 0, 84, 252, 72, 0, 40, 63, 0)
+)}
+
 
 @dataclass(frozen=True)
 class ObjectiveTerm:

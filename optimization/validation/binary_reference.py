@@ -11,7 +11,7 @@ from scipy.sparse import csc_matrix
 
 
 def solve_instance(instance):
-    if (instance["schema"], instance["schema_version"]) != ("q-leoguard.finite-fleet", 1):
+    if instance["schema"] != "q-leoguard.finite-fleet" or instance["schema_version"] not in (1, 2):
         raise ValueError("Unsupported finite fleet schema")
     names = instance["spacecraft_order"]
     groups = {

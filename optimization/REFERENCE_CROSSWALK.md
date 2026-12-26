@@ -10,7 +10,7 @@ Compared directly using Poppler layout extraction against the Python code based 
 | Reference | Current implementation and disposition |
 | --- | --- |
 | §§1–2.1 | SI, ECI state, RTN unit axes, increasing start times and magnitude shares agree. The impulse is applied at the midpoint and its RTN basis uses the midpoint state. The reference labels the RTN rotation with the start time. Freeze the convention before asserting literal parity. The fleet model currently selects complete plans per spacecraft. It lacks the reference scheduler's separate event plans and priorities. |
-| §1.1 | Reference separates encounter, secondary, geometry and debris horizons. Low-level pair screening accepts distinct windows. The high-level fleet path uses one screening horizon and now accepts a nominal TCA per spacecraft. |
+| §1.1 | Reference separates encounter, secondary, geometry and debris horizons. The fleet path accepts explicit event windows and nominal TCAs on top of the background screening horizon. The synthetic f5 provider has a separate, common evaluation epoch. |
 | Eqs. (1)–(3) | The mass chain, individual and total propellant and full-thrust duration agree with the constant-Isp ideal equations. |
 | Eqs. (4)–(5) | Bracketed roots of the distance-rate function plus arc boundaries implement the stated search over a declared interval. Sampling does not guarantee every stationary point is bracketed. |
 | Eq. (6) | The independent-object, short rectilinear Gaussian disk integral agrees with the stated projection and covariance convention. The implementation injects execution-error velocity covariance at each impulse and propagates subsequent coasts. Slow encounters and reliability outside this regime remain unqualified. |
@@ -23,7 +23,7 @@ Compared directly using Poppler layout extraction against the Python code based 
 | f2 | Logarithmic excess relative to the configured Pc limit, including the configured floor. Geometric TCA is the current evaluation epoch. | log10 units, one unit per decade when scale is 1 |
 | f3 | Total propellant over all burns. | kg, nonnegative |
 | f4 | Action-lead Mode B, with capped nominal lead. Mode A can be represented by zero weight. No burn uses neutral lead. | s, bounded above in reward magnitude by cap / scale for feasible plans |
-| f5 | Wrapped longitude and squared component ratios agree for supplied mean equinoctial differences. The implementation adds an adjustable overall multiplier through division by the f5 scale. The current scenario observer supplies plan-independent values or no values. | Component scales in m, dimensionless and rad, plus a dimensionless overall scale |
+| f5 | Wrapped mean longitude and squared component ratios agree. The synthetic provider computes candidate and nominal Kepler mean equinoctial elements at one common epoch, within the prograde elliptic scope. The evaluator also permits legacy caller-supplied differences and an adjustable overall scale. | Component scales in m, dimensionless and rad, plus a dimensionless overall scale |
 | f6 | Squares positive deficits as specified. Current adapter uses one common floor preference and does not automatically include the primary's later re-encounters. | m before squaring, nonnegative sum of squares |
 | f7 | Integrates service demand over the union of outages. The current implementation clips at the scenario epoch only. The reference integrates over its declared geometry horizon, beginning at the first burn. | s of equivalent full demand, nonnegative |
 | f8 | Time mean of the supplied already-scaled squared relative deviations. The scenario adapter does not generate candidate-dependent partner histories or normalize the physical position and velocity components itself. | Dimensionless after caller-side position and velocity scaling, nonnegative |
@@ -51,7 +51,7 @@ with constants. An unapplied BWM vector cannot establish scale calibration.
 | g8 | Unit axis is checked at plan construction. Thrust-cone margin is supplied. Inertial consecutive slew agrees after the first burn. The first gap uses earliest approved upload completion and latency, while the reference refers to upload time. |
 | g9 | Minimum firing magnitude agrees. |
 | g10 | Interburn cooldown agrees. Current rolling duty measures actual occupied time, including intersecting intervals that start before the window. The reference displayed sum keys on burn start membership. These are distinct interpretations. |
-| g11 | Single-event deadline formula agrees. The fleet workflow uses the last burn against the actor's nominal TCA or base default. Separate deadlines for events served by the same spacecraft are pending. |
+| g11 | Single-event deadline formula agrees. Explicit events apply the formula to the last assigned burn, with event nominal TCA, refined geometric TCA and actor-specific deadline. |
 | g12 | Entire burn must fit an interval. The reference says containment in the union of valid times. Adjacent/overlapping entries require an explicit union convention. |
 | g13 | Latest fitting upload plus configured duration/latency agrees with the stored-command formula. The text describing whether latency already includes upload is ambiguous. |
 | g14 | Approval and review before upload agree semantically. Current candidate residuals check review against each upload. |
@@ -62,7 +62,7 @@ with constants. An unapplied BWM vector cannot establish scale calibration.
 | g19 | Reference prints both a start-to-start separation and a duration-plus-separation disjunction. Current code uses symmetric end-to-start cooldown and checks existing events. The fleet stage has no shared command resource. |
 | g20 | Takes supplied partner minima and a common distance floor. Candidate-dependent partner geometry and covariance buffer providers are absent. |
 | g21 | Partial. Code checks epoch position covariances plus age at candidate first burn or epoch. Reference specifies encounter-time position covariance and the latest allowed burn time as a preflight gate. |
-| g22 | First fitting telemetry slot plus verification/correction reserve against nominal TCA agrees for a single event. |
+| g22 | First fitting telemetry slot plus verification/correction reserve against nominal TCA agrees for a single event. Explicit events apply the check per actor/event using its assigned burn end, telemetry windows and deadline. |
 | g23 | Flags and fuel accounting agree for supplied disposal estimates. Candidate-dependent lifetime or disposal modeling is absent. |
 
 The reference also marks policy thresholds, horizon lengths and mission

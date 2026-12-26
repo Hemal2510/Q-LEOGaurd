@@ -5,6 +5,7 @@ from time import perf_counter
 from typing import Callable, Iterable
 
 from evaluation.formulation import Mission, ObjectiveConfig, Observations, SoftLimit, evaluate
+from mathematics.equinoctial import OrbitEvaluationError
 from mathematics.trajectory import BurnHorizonError
 import numpy as np
 from models import BurnPlan, EvaluationResult
@@ -50,12 +51,13 @@ def rank_grid(
     for plan in (None, *candidates):
         try:
             observations = observe(plan)
-        except BurnHorizonError:
+        except (BurnHorizonError, OrbitEvaluationError) as error:
             if plan is None:
                 raise
-            rejection = {"burn_horizon": np.array([1.0])}
+            key = "burn_horizon" if isinstance(error, BurnHorizonError) else "orbit_evaluation"
+            rejection = {key: np.array([1.0])}
             rows.append((plan, EvaluationResult(
-                float("inf"), {}, rejection, {"burn_horizon": "C"}, False,
+                float("inf"), {}, rejection, {key: "D" if key == "orbit_evaluation" else "C"}, False,
             )))
             continue
         rows.append((plan, evaluate(plan, mission, observations, objectives, soft_limits(plan))))

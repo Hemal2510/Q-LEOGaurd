@@ -93,6 +93,7 @@ class Mission:
     orbit_position_covariances_m2: tuple[np.ndarray, ...]
     disposal_plan_exists: bool
     service_demand: Callable[[float], float]
+    event_scheduling: bool = False
 
 
 @dataclass(frozen=True)
@@ -260,10 +261,12 @@ def evaluate(
             g7=durations - s.tau_max_s,
             g9=s.dv_min_fire_m_s - plan.dv_j_m_s,
             g10=np.r_[ends[:-1] + s.t_cool_s - starts[1:], duty - s.tau_duty_max_s],
-            g11=[ends[-1] + p.t_min_lead_s - min(nominal, primary.time_s), mission.epoch_s - starts[0]],
+            g11=[mission.epoch_s - starts[0]],
             g14=[1 - int(mission.authorized)],
             g17=(s.thrust_max_n / after[-1] - s.a_struct_max_m_s2) if after[-1] > 0 else np.inf,
         )
+        if not mission.event_scheduling:
+            g["g11"].insert(0, ends[-1] + p.t_min_lead_s - min(nominal, primary.time_s))
         for i, (start, end) in enumerate(intervals):
             for other_start, other_end in [*mission.existing_burns, *intervals[:i]]:
                 g["g19"].append(min(end + s.t_cool_s - other_start, other_end + s.t_cool_s - start))
@@ -307,9 +310,10 @@ def evaluate(
             timing += preferred_distance**2
         downtime = sum(quad(mission.service_demand, max(a, mission.epoch_s), b)[0]
                        for a, b in _union(gaps) if b > max(a, mission.epoch_s))
-        telemetry = min((max(lo, ends[-1]) for lo, hi in mission.telemetry_windows
-                         if max(lo, ends[-1]) + p.tau_verify_s <= hi), default=np.inf)
-        g["g22"] = telemetry + p.tau_verify_s + p.t_corr_s - nominal
+        if not mission.event_scheduling:
+            telemetry = min((max(lo, ends[-1]) for lo, hi in mission.telemetry_windows
+                             if max(lo, ends[-1]) + p.tau_verify_s <= hi), default=np.inf)
+            g["g22"] = telemetry + p.tau_verify_s + p.t_corr_s - nominal
 
     scales = objectives.scales
     elements = orbit = formation = debris = None

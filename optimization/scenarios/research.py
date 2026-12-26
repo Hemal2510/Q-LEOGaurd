@@ -11,6 +11,7 @@ from classical.single_burn import ObjectiveWeights, optimize_single_burn
 from config import MU_EARTH_M3_S2, PolicyConfig
 from evaluation.formulation import BurnObservations, Mission, ObjectiveConfig, Observations
 from mathematics.derived import burn_durations, mass_chain
+from mathematics.equinoctial import OrbitEvaluationError, mean_equinoctial
 from mathematics.trajectory import build_arcs, observe_encounter, position_covariance_at
 from models import BurnPlan, Scenario, SpacecraftParams, StateVector
 from scenarios.acceptance import END, EXPECTED, POLICY, acceptance_case
@@ -164,18 +165,35 @@ def run_experiment(config):
                                           "initial_temperature_k", "orbit_data_epoch_s", "disposal_plan_exists")},
             orbit_position_covariances_m2=tuple(cov[:3, :3] for cov in covariances),
             service_demand=lambda _: inputs["constant_service_demand"],
+            event_scheduling=config.get("event_scheduling", False),
         )
+        orbit_epoch = config.get("orbit_evaluation_epoch_s")
+        if orbit_epoch is not None and (not np.isfinite(orbit_epoch) or not epoch <= orbit_epoch <= end):
+            raise ValueError("The common orbit evaluation epoch must be inside the propagation horizon")
+
+        def elements(arcs):
+            arc = next(arc for arc in reversed(arcs) if arc.start_s <= orbit_epoch)
+            return mean_equinoctial(arc.trajectory(orbit_epoch))
+
+        nominal_elements = elements(encounters(None)[0]) if orbit_epoch is not None else None
 
         def observe(plan):
-            _, burns, events = encounters(plan)
+            if plan is not None and orbit_epoch is not None:
+                before, _ = mass_chain(spacecraft.mass_kg, plan.dv_j_m_s, spacecraft.isp_s)
+                durations = burn_durations(before, plan.dv_j_m_s, spacecraft.isp_s, spacecraft.thrust_max_n)
+                if np.max(plan.t_b_s + durations) > orbit_epoch:
+                    raise OrbitEvaluationError("f5 requires all burns to finish by the common evaluation epoch")
+            arcs, burns, events = encounters(plan)
             observations = tuple(BurnObservations(
                 burn.axis_eci, inputs["direction_margin_rad"], inputs["battery_without_plan_j"],
                 inputs["burn_and_slew_energy_j"], inputs["preparation_s"], inputs["recovery_s"],
                 burn.state, burn.period_s,
             ) for burn in burns)
             times = np.array([epoch, end])
+            delta = (inputs.get("mean_equinoctial_delta") if nominal_elements is None
+                     else elements(arcs) - nominal_elements)
             return Observations(
-                events[0], events[1:], observations, inputs.get("mean_equinoctial_delta"),
+                events[0], events[1:], observations, delta,
                 times, inputs.get("formation_squared_deviation"),
                 tuple(inputs["minimum_partner_distances_m"]), times,
                 inputs.get("debris_impact_rate_s"), inputs["disposal_propellant_kg"],
@@ -204,7 +222,8 @@ def run_experiment(config):
                               "contribution": 0. if weight == 0 else (weight * value if value is not None else None),
                               "unavailable_reason": None if value is not None else (
                                   "Candidate rejected before propagation"
-                                  if "burn_horizon" in row.g or j == 1 else "Outside baseline evaluator"
+                                  if {"burn_horizon", "orbit_evaluation"} & row.g.keys() or j == 1
+                                  else "Outside baseline evaluator"
                               )}
         constraint_status = {}
         for j in range(1, 24):

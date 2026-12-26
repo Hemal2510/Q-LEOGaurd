@@ -50,6 +50,14 @@ def state_array(state: StateVector, epoch_s: float) -> np.ndarray:
 def closest_approach(
     own: Trajectory, other: Trajectory, start_s: float, end_s: float, step_s: float,
 ) -> EncounterMinimum:
+    return min(approach_candidates(own, other, start_s, end_s, step_s),
+               key=lambda candidate: (candidate.miss_distance_m, candidate.tca_s))
+
+
+def approach_candidates(
+    own: Trajectory, other: Trajectory, start_s: float, end_s: float, step_s: float,
+) -> tuple[EncounterMinimum, ...]:
+    """Return boundary and bracketed local minima on a smooth overlapping arc."""
     def distance_rate(t: float) -> float:
         relative = own(t) - other(t)
         return float(relative[:3] @ relative[3:])
@@ -57,8 +65,8 @@ def closest_approach(
     times = np.linspace(start_s, end_s, ceil((end_s - start_s) / step_s) + 1)
     rates = [distance_rate(float(t)) for t in times]
     candidates = [start_s, end_s]
-    for a, b, rate_a, rate_b in zip(times[:-1], times[1:], rates[:-1], rates[1:]):
-        if rate_a == 0:
+    for index, (a, b, rate_a, rate_b) in enumerate(zip(times[:-1], times[1:], rates[:-1], rates[1:])):
+        if index and rate_a == 0 and rates[index - 1] < 0 < rate_b:
             candidates.append(float(a))
         elif rate_a < 0 < rate_b:
             candidates.append(brentq(distance_rate, a, b))
@@ -66,8 +74,7 @@ def closest_approach(
     def distance(t: float) -> float:
         return float(np.linalg.norm((own(t) - other(t))[:3]))
 
-    tca = min(candidates, key=lambda t: (distance(t), t))
-    return EncounterMinimum(tca, distance(tca))
+    return tuple(EncounterMinimum(t, distance(t)) for t in sorted(set(candidates)))
 
 
 @dataclass(frozen=True)
