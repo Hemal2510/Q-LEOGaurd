@@ -2,66 +2,10 @@ import type { Satellite, OrbitalState } from '../models/satellite';
 import type { ForceModel } from '../core/physics/forces/ForceModel';
 import type { Vector3D } from '../core/math/vector';
 import { add, scale, cross, normalize, magnitude } from '../core/math/vector';
-import { propagateRK4 } from '../core/physics/propagator';
+import { propagateOrbit } from '../core/physics/propagator';
 import { SIM_DEFAULT_CONFIG } from '../config/simConfig';
 import { EARTH_MU } from '../config/constants';
 import type { ScenarioParams, SyntheticStateVector, ApproachGeometry } from './types';
-
-/**
- * Maximum single RK4 step, seconds. MUST match (or be no larger than)
- * TimeController's maxStep — this is the same numerical-stability limit
- * the main sim loop already respects for every real satellite, every
- * frame. Duplicated here rather than imported because ScenarioSimulator
- * is a pure standalone module with no dependency on TimeController.
- */
-const MAX_PROPAGATION_SUBSTEP_SECONDS = 60;
-
-/**
- * Propagates a state by totalDt seconds, subdividing into steps no
- * larger than MAX_PROPAGATION_SUBSTEP_SECONDS.
- *
- * WHY THIS EXISTS: a single RK4 call with a large dt (e.g. propagating
- * 7 days = 604,800s in ONE step) is numerically unstable — RK4's
- * accuracy guarantee assumes small steps relative to the system's
- * dynamics. TimeController already enforces this discipline for the
- * main simulation loop (see its maxStep field); this function gives
- * ScenarioSimulator the same guarantee for its forward-to-TCA and
- * backward-to-now propagations, which can span up to 7 sim-days in a
- * single solveInterceptState() call — something the main loop, which
- * always advances in small real-time-driven increments, never actually
- * needs to do in one shot.
- *
- * Works for negative totalDt (backward propagation) — each sub-step
- * just carries the same sign as the total.
- *
- * @param state Starting orbital state
- * @param properties Physical properties for force calculation
- * @param totalDt Total time to propagate, seconds (can be negative)
- * @param forces Active force models
- */
-function propagateStable(
-    state: OrbitalState,
-    properties: NonNullable<Satellite['properties']>,
-    totalDt: number,
-    forces: ForceModel[]
-): OrbitalState {
-    if (totalDt === 0) return state;
-
-    const direction = Math.sign(totalDt);
-    const totalAbs = Math.abs(totalDt);
-
-    let current = state;
-    let remaining = totalAbs;
-
-    while (remaining > 0) {
-        const stepAbs = Math.min(remaining, MAX_PROPAGATION_SUBSTEP_SECONDS);
-        const step = stepAbs * direction;
-        current = propagateRK4(current, properties, step, forces);
-        remaining -= stepAbs;
-    }
-
-    return current;
-}
 
 function computeApproachDirection(
     targetVelTCA: Vector3D,
@@ -98,10 +42,7 @@ function escapeVelocity(radiusMeters: number): number {
  * the requested TCA, miss distance, closing speed, and approach
  * geometry against a real target satellite.
  *
- * Both the forward-to-TCA and backward-to-now propagations use
- * propagateStable() rather than a single raw propagateRK4() call —
- * required for correctness once tcaOffsetSeconds can span hours to
- * days, not just a few minutes. See propagateStable()'s doc for why.
+ * Both directions use the shared bounded-step propagator.
  */
 export function solveInterceptState(
     target: Satellite,
@@ -118,7 +59,7 @@ export function solveInterceptState(
 
     const targetProperties = target.properties ?? SIM_DEFAULT_CONFIG.defaultProperties;
 
-    const targetStateAtTCA: OrbitalState = propagateStable(
+    const targetStateAtTCA: OrbitalState = propagateOrbit(
         target.state,
         targetProperties,
         tcaOffsetSeconds,
@@ -163,7 +104,7 @@ export function solveInterceptState(
         epoch: targetStateAtTCA.epoch,
     };
 
-    const intruderStateNow: OrbitalState = propagateStable(
+    const intruderStateNow: OrbitalState = propagateOrbit(
         intruderStateAtTCA,
         targetProperties,
         -tcaOffsetSeconds,

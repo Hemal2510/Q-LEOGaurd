@@ -138,7 +138,7 @@ function executeScenario(
             if (engine.injectSynthetic(colliderSatellite)) {
                 colliderResults.push({ targetId: target.id, targetName: target.name, tcaOffsetSeconds, missDistanceMeters, closingSpeedMps, approachGeometry });
             } else {
-                return { success: colliderResults.length > 0, reason: 'Synthetic cap reached mid-batch.', colliders: colliderResults };
+                return { success: colliderResults.length > 0, reason: 'Synthetic catalog capacity reached or generated state rejected.', colliders: colliderResults };
             }
         } catch (err) {
             console.warn(`Collider ${i + 1} skipped: ${err instanceof Error ? err.message : String(err)}`);

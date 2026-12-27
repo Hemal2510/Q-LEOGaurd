@@ -75,7 +75,7 @@ export function injectDevTestBatch(
             if (injected) {
                 injectedCount++;
             } else {
-                failures.push(`${syntheticId}: synthetic cap reached (20 max).`);
+                failures.push(`${syntheticId}: synthetic catalog capacity reached or generated state rejected.`);
                 break; // no point continuing once the cap is hit
             }
         } catch (err) {

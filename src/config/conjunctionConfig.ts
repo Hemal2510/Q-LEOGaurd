@@ -1,17 +1,18 @@
-/** Distance threshold for conjunction screening — objects closer than this at TCA are flagged (meters) */
-export const CONJUNCTION_DISTANCE_THRESHOLD_METERS = 5000; // 5 km — Watch threshold
+export const DEFAULT_FORECAST = {
+    horizonSeconds: 7 * 86400,
+    stepSeconds: 20,
+    distanceMeters: 5000,
+    useAssumedCovariance: false,
+};
 
-/**
- * Maximum trusted time-to-closest-approach for the linearized TCA solution (seconds).
- * Linear (constant-velocity) extrapolation degrades as t_tca grows — orbital
- * curvature isn't captured by a straight line. Beyond this window, a predicted
- * "conjunction" is more linear-approximation error than real signal.
- */
-export const MAX_TCA_LOOKAHEAD_SECONDS = 300; // 5 minutes
+export type ForecastSettings = typeof DEFAULT_FORECAST;
 
-/** Reference max relative closing speed for risk normalization (m/s) — worst-case retrograde vs prograde LEO crossing */
-export const MAX_REFERENCE_CLOSING_SPEED_MPS = 15000;
+export function validForecastSettings(settings: ForecastSettings): boolean {
+    return Number.isFinite(settings.horizonSeconds) && settings.horizonSeconds > 0 && settings.horizonSeconds <= 7 * 86400
+        && Number.isFinite(settings.stepSeconds) && settings.stepSeconds >= 1 && settings.stepSeconds <= 60
+        && Number.isFinite(settings.distanceMeters) && settings.distanceMeters >= 1 && settings.distanceMeters <= 100_000;
+}
 
-/** Risk score weights — must sum to 1 */
-export const RISK_WEIGHT_DISTANCE = 0.7;
-export const RISK_WEIGHT_VELOCITY = 0.3;
+export function severity(distance: number): 'Critical' | 'Warning' | 'Watch' {
+    return distance < 200 ? 'Critical' : distance < 1000 ? 'Warning' : 'Watch';
+}

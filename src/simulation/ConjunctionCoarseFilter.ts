@@ -1,56 +1,8 @@
-// src/simulation/ConjunctionCoarseFilter.ts
-
-import { dot, magnitude, magnitudeSq, scale, subtract } from '../core/math/vector';
 import type { Satellite } from '../models/satellite';
-
-import {
-    EARTH_RADIUS,
-    LEO_MAX_ALTITUDE_METERS,
-    GEO_MIN_ALTITUDE_METERS,
-} from '../config/constants';
-
-import { isDockedPair } from '../config/dockedObjectGroups';
-
-/**
- * Stage 1 coarse conjunction screen.
- *
- * Purpose:efficiently reject satellite pairs that cannot physically produce
- * a conjunction within the current prediction window.
- * any RK4 propagation or TCA math runs (that's Stage 2, in
- * ConjunctionDetector.ts). This file does NOT propagate anything —
- * it operates purely on Keplerian elements (a, e) derived from the
- * satellite's current state.
- *
- * Three filters now, cheapest/most-rejecting first:
- *  1. Orbital regime bucket (LEO/MEO/GEO) — O(n), single pass
- *  2. Perigee/apogee altitude-band overlap within each bucket —
- *     O(n log n) via sort + sweep, NOT O(n^2) pairwise
- *  3. Known docked/permanently-co-located pair exclusion — O(1) per
- *     pair via precomputed lookup (see dockedObjectGroups.ts)
- *
- * WHY FILTER 3 EXISTS: objects like ISS modules (Zarya, Nauka, Poisk)
- * each carry independent NORAD IDs but are physically bolted together
- * — permanently a few meters apart. Their TLEs are correct; RK4
- * propagation is correct; the "conjunction" isn't real, it's a catalog
- * semantics artifact. No amount of propagation accuracy removes it,
- * since the true physical separation really is that small, forever.
- * Rejecting these pairs here (Stage 1) is strictly better than
- * rejecting them in ConjunctionDetector.ts (Stage 2) — they never reach
- * RK4/TCA evaluation at all. This is a GENERAL mechanism, not ISS-
- * specific: dockedObjectGroups.ts holds an arbitrary list of clusters,
- * and this filter treats every cluster identically regardless of what
- * it's called or how many members it has.
- *
- * Output: candidate pairs to hand to ConjunctionDetector.evaluatePair()
- * for full RK4 + linearized TCA refinement (Stage 2).
- *
- * IMPORTANT: perigee/apogee are computed from (a, e), which are only
- * weakly perturbed by J2 over short-to-medium windows (J2 primarily
- * drifts RAAN and argument of periapsis, not semi-major axis or
- * eccentricity, to first order). Whether this filter is re-run per
- * coarse timestep or once for the full 7-day window is a call the
- * caller makes via `refreshElements` — NOT decided in this file.
- */
+import type { Vector3D } from '../core/math/vector';
+import { dot, magnitude, magnitudeSq, scale, subtract } from '../core/math/vector';
+import { EARTH_RADIUS, GEO_MIN_ALTITUDE_METERS, LEO_MAX_ALTITUDE_METERS } from '../config/constants';
+import { DOCKED_OBJECT_GROUPS, isDockedPair } from '../config/dockedObjectGroups';
 
 export type OrbitalRegime = 'LEO' | 'MEO' | 'GEO';
 
@@ -96,7 +48,7 @@ export function deriveOrbitalElements(
 
     // Zero-guard: degenerate state should never reach this, but don't
     // let a NaN silently propagate into the regime classification.
-    if (rMag === 0) {
+    if (!Number.isFinite(rMag) || !Number.isFinite(vMagSq) || rMag === 0) {
         throw new Error(
             `deriveOrbitalElements: satellite ${satellite.id} has zero position magnitude`
         );
@@ -159,75 +111,36 @@ function classifyRegime(
     return 'MEO';
 }
 
-/**
- * Stage 1 entry point.
- *
- * @param satellites Full catalog with live RK4 state
- * @param mu Earth's gravitational parameter (m^3/s^2)
- * @returns Candidate pairs surviving regime + altitude-band + docked-pair filtering
- */
-export function coarseFilterCandidates(
-    satellites: Satellite[],
-    mu: number
-): CandidatePair[] {
+export interface TrajectoryHull {
+    satelliteId: string;
+    points: readonly Vector3D[];
+}
 
-    // Step 1: derive elements + regime for every satellite (O(n))
-    const elements = satellites.map((s) => deriveOrbitalElements(s, mu));
-
-    // Step 2: bucket by regime (O(n))
-    const buckets: Record<OrbitalRegime, OrbitalElementsSnapshot[]> = {
-        LEO: [],
-        MEO: [],
-        GEO: [],
-    };
-    for (const el of elements) {
-        buckets[el.regime].push(el);
-    }
-
-    const candidates: CandidatePair[] = [];
-
-    // Step 3: within each bucket, sort by perigee and sweep for
-    // altitude-band overlap (O(n log n) per bucket, not O(n^2) globally)
-    for (const regime of Object.keys(buckets) as OrbitalRegime[]) {
-        const bucket = buckets[regime];
-        bucket.sort(
-            (a, b) => a.perigeeAltitudeMeters - b.perigeeAltitudeMeters
-        );
-
-        for (let i = 0; i < bucket.length; i++) {
-            for (let j = i + 1; j < bucket.length; j++) {
-
-                const satA = bucket[i];
-                const satB = bucket[j];
-
-                // Sorted by perigee ascending: once satB's perigee
-                // exceeds satA's apogee, no later satellite in this
-                // bucket can overlap satA either (they're all sorted
-                // after satB by perigee). Safe to break the inner loop.
-                if (satB.perigeeAltitudeMeters > satA.apogeeAltitudeMeters) {
-                    break;
-                }
-
-                // Step 4: reject known permanently co-located pairs
-                // (e.g. ISS modules) — GENERAL mechanism, works for any
-                // cluster listed in dockedObjectGroups.ts, not just ISS.
-                // `continue`, not `break` — this pair being excluded
-                // says nothing about whether later pairs in the sweep
-                // overlap, so the altitude-sweep's early-exit logic
-                // above must stay untouched.
-                if (isDockedPair(satA.satelliteId, satB.satelliteId)) {
-                    continue;
-                }
-
-                candidates.push({
-                    satelliteAId: satA.satelliteId,
-                    satelliteBId: satB.satelliteId,
-                });
+/** Control-point hulls contain the entire cubic segment. Sweep X, then test Y/Z. */
+export function screenHulls(hulls: readonly TrajectoryHull[], margin: number, start = -Infinity, end = Infinity): CandidatePair[] {
+    const bounds = hulls.map(({ satelliteId, points }) => {
+        const min: Vector3D = [Infinity, Infinity, Infinity];
+        const max: Vector3D = [-Infinity, -Infinity, -Infinity];
+        for (const point of points) {
+            for (let axis = 0; axis < 3; axis++) {
+                min[axis] = Math.min(min[axis], point[axis]);
+                max[axis] = Math.max(max[axis], point[axis]);
             }
         }
-    }
+        return { satelliteId, min, max };
+    }).sort((a, b) => a.min[0] - b.min[0]);
 
-    // Step 5: candidates are ready to be handed to
-    // ConjunctionDetector.evaluatePair() for Stage 2 refinement.
-    return candidates;
+    const pairs: CandidatePair[] = [];
+    for (let i = 0; i < bounds.length; i++) {
+        const a = bounds[i];
+        for (let j = i + 1; j < bounds.length; j++) {
+            const b = bounds[j];
+            if (b.min[0] - a.max[0] > margin) break;
+            if (b.min[1] - a.max[1] > margin || a.min[1] - b.max[1] > margin
+                || b.min[2] - a.max[2] > margin || a.min[2] - b.max[2] > margin
+                || (DOCKED_OBJECT_GROUPS.length > 0 && isDockedPair(a.satelliteId, b.satelliteId, start, end))) continue;
+            pairs.push({ satelliteAId: a.satelliteId, satelliteBId: b.satelliteId });
+        }
+    }
+    return pairs;
 }
