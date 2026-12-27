@@ -1,6 +1,5 @@
 import type { SimulationState } from '../../../simulation/SimulationState';
 import type { ConjunctionStatus } from '../../../models/conjunctionLifecycle';
-import { PC_MANEUVER_THRESHOLD } from '../../../config/constants';
 
 
 interface ConjunctionDrawerProps {
@@ -102,6 +101,7 @@ export function ConjunctionDrawer({
 
                 <button
                     onClick={onClose}
+                    aria-label="Close conjunctions"
                     style={{
                         background: 'transparent',
                         border: 'none',

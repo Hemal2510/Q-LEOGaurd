@@ -207,12 +207,52 @@ Research findings continuously drive simulator, optimization, and visualization 
 
 ---
 
-# How to Run Locally
+# Run and test the orbital platform
 
-```bash
-npm install
+Use Node 20.19.3 (see `.nvmrc`) and Python 3.12. The JavaScript lockfile
+and `optimization/requirements-test.txt` pin the application and test dependencies.
+
+```sh
+npm ci
 npm run dev
 ```
+
+The default URL opens three versioned offline Cartesian fixtures (LEO, MEO,
+and GEO). These are illustrative states. Add `?catalog=live` to request
+CelesTrak instead. The development server proxies that request, and the
+offline fixture remains available when all live groups fail. A production
+deployment needs a matching `/celestrak` route to offer live mode.
+
+```sh
+npm run lint
+npm run build
+npx playwright install chromium --only-shell
+npm test
+```
+
+Playwright builds the application and starts a production preview at
+`http://127.0.0.1:4173`. Keep that port free. The tests cover orbital
+functions and the Chromium interface using the offline fixture or stubbed
+feed responses. If a custom `PLAYWRIGHT_BROWSERS_PATH` is used, set the
+same value during browser installation and test execution.
+
+On Windows, run the root Python tests using a workspace-local environment.
+
+```powershell
+py -3.12 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r optimization/requirements-test.txt
+Push-Location optimization
+try {
+    ../.venv/Scripts/python.exe -B -m pytest -q -p no:cacheprovider
+} finally {
+    Pop-Location
+}
+```
+
+On POSIX systems, create the environment with `python3.12 -m venv .venv`
+and use `.venv/bin/python` (or `../.venv/bin/python` from `optimization`).
+A local nested `classical-baseline/` checkout is ignored by the parent
+repository. The frozen optimizer is pinned separately at `912a238`.
 
 ---
 

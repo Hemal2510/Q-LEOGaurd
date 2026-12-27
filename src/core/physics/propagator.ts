@@ -1,7 +1,7 @@
 import type { OrbitalState, PhysicalProperties } from '../../models/satellite';
 import type { Vector3D } from '../math/vector';
 import { add, scale } from '../math/vector';
-import type { ForceModel } from './forces/forceModel';
+import type { ForceModel } from './forces/ForceModel';
 
 interface StateDerivatives {
     velocity: Vector3D;

@@ -1,5 +1,6 @@
 // src/simulation/ConjunctionCoarseFilter.ts
 
+import { dot, magnitude, magnitudeSq, scale, subtract } from '../core/math/vector';
 import type { Satellite } from '../models/satellite';
 
 import {
@@ -90,8 +91,8 @@ export function deriveOrbitalElements(
     const r = satellite.state.position;
     const v = satellite.state.velocity;
 
-    const rMag = Math.sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
-    const vMagSq = v.x * v.x + v.y * v.y + v.z * v.z;
+    const rMag = magnitude(r);
+    const vMagSq = magnitudeSq(v);
 
     // Zero-guard: degenerate state should never reach this, but don't
     // let a NaN silently propagate into the regime classification.
@@ -117,18 +118,10 @@ export function deriveOrbitalElements(
     const semiMajorAxisMeters = 1 / energyTerm;
 
     // Eccentricity vector: e_vec = ((v^2 - mu/r) * r_vec - (r_vec . v_vec) * v_vec) / mu
-    const rDotV = r.x * v.x + r.y * v.y + r.z * v.z;
+    const rDotV = dot(r, v);
     const factor = vMagSq - mu / rMag;
-
-    const eVec = {
-        x: (factor * r.x - rDotV * v.x) / mu,
-        y: (factor * r.y - rDotV * v.y) / mu,
-        z: (factor * r.z - rDotV * v.z) / mu,
-    };
-
-    const eccentricity = Math.sqrt(
-        eVec.x * eVec.x + eVec.y * eVec.y + eVec.z * eVec.z
-    );
+    const eVec = scale(subtract(scale(r, factor), scale(v, rDotV)), 1 / mu);
+    const eccentricity = magnitude(eVec);
 
     const perigeeRadius = semiMajorAxisMeters * (1 - eccentricity);
     const apogeeRadius = semiMajorAxisMeters * (1 + eccentricity);

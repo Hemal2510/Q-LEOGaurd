@@ -52,8 +52,7 @@ export function injectDevTestBatch(
             const solved = solveInterceptState(
                 target,
                 params,
-                engine.getForceModels(),
-                engine.getSimulationTimestamp()
+                engine.getForceModels()
             );
 
             const syntheticId = `synth-${Date.now()}-${i}`;

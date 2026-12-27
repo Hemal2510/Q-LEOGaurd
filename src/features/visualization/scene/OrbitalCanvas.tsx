@@ -1,8 +1,7 @@
 // src/features/visualization/scene/OrbitalCanvas.tsx
 
 import { useEffect, useState } from 'react';
-import { useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { SpaceBackground } from '../components/SpaceBackground';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
@@ -10,112 +9,42 @@ import { Earth } from '../components/Earth';
 import { Satellites } from '../components/Satellites';
 import { OrbitPaths } from '../components/OrbitPaths';
 import { PlatformUI } from '../overlays/PlatformUI';
-import { loadTLESatellites } from '../../../data/tle/tleLoader';
 import { LoadingScreen } from '../overlays/LoadingScreen';
 
-
-
-
-/**
- * SceneLoop — drives the simulation engine every R3F frame.
- * Keeps the scene continuously dirty so satellite positions
- * and Earth rotation update without React state re-renders.
- */
-function SceneLoop() {
-    const engine = SimulationEngine.getInstance();
-
-    const [isLoading, setIsLoading] = useState(true);
-    const [progress, setProgress] = useState(0);
-    const [message, setMessage] = useState('Initializing...');
-
-
-    useFrame(() => {
-        engine.getSatellites();
-    });
-
-    return null;
-}
-
-/**
- * OrbitalCanvas — root Three.js scene for Q-LEOGuard.
- *
- * Architecture:
- *  Canvas (R3F)
- *  ├── SceneLoop        — drives engine per frame
- *  ├── SpaceBackground  — procedural deep space skybox
- *  ├── Earth            — NASA textured sphere with day/night shader
- *  ├── Satellites       — live position markers
- *  ├── OrbitPaths       — precomputed RK4 orbital trails
- *  ├── OrbitControls    — mouse rotate / zoom / pan
- *  └── Lights           — ambient + directional sun rig
- *  PlatformUI           — HTML overlay panels (outside Canvas)
- */
 export function OrbitalCanvas() {
     const engine = SimulationEngine.getInstance();
 
-    const controlsRef = useRef(null);
-
-    const [isLoading, setIsLoading] = useState(true);
+    const liveCatalog = new URLSearchParams(window.location.search).get('catalog') === 'live';
+    const [isLoading, setIsLoading] = useState(liveCatalog);
     const [progress, setProgress] = useState(0);
-    const [message, setMessage] = useState('Initializing...');
 
     useEffect(() => {
         if (engine.getState().isPaused) {
             engine.togglePause();
         }
 
-        setMessage('Loading orbital catalogs...');
-
-        loadTLESatellites((loaded, total) => {
-            const percent = (loaded / total) * 80;
-
-            setProgress(percent);
-            setMessage(
-                `Loading TLE groups ${loaded}/${total}`
-            );
-
-            console.log(
-                `Loading TLE groups: ${loaded}/${total}`
-            );
-        })
-            .then((satellites) => {
-                setProgress(90);
-
-                setMessage(
-                    `Mounting ${satellites.length} satellites...`
-                );
-
-                engine.loadSatellites(satellites);
-
-                setTimeout(() => {
-                    setProgress(100);
-
-                    setMessage(
-                        'Generating orbital trajectories...'
-                    );
-
-                    setTimeout(() => {
-                        setIsLoading(false);
-                    }, 800);
-                }, 500);
-            })
-            .catch((err) => {
-                console.error(
-                    'TLE load failed:',
-                    err
-                );
-
-                setMessage(
-                    'Failed to load orbital catalog'
-                );
+        const controller = new AbortController();
+        if (liveCatalog) {
+            import('../../../data/tle/tleLoader').then(({ loadTLESatellites }) =>
+                loadTLESatellites((loaded, total) => {
+                    setProgress(loaded / total * 100);
+                }, controller.signal)
+            ).then((catalog) => {
+                if (controller.signal.aborted) return;
+                if (catalog.length > 0) engine.loadSatellites(catalog);
+                setIsLoading(false);
+            }).catch((error: unknown) => {
+                if (controller.signal.aborted) return;
+                console.error('Could not load live catalog; retaining the offline catalog.', error);
+                setIsLoading(false);
             });
+        }
 
         return () => {
-            if (!engine.getState().isPaused) {
-                engine.togglePause();
-            }
+            controller.abort();
+            if (!engine.getState().isPaused) engine.togglePause();
         };
-    }, []);
+    }, [engine, liveCatalog]);
 
     return (
         <div style={{ width: '100%', height: '100%', background: '#060d1a', position: 'relative' }}>
@@ -132,9 +61,6 @@ export function OrbitalCanvas() {
                 }}
                 dpr={Math.min(window.devicePixelRatio, 2)}
             >
-                {/* Simulation driver */}
-                <SceneLoop />
-
                 {/* Deep space background */}
                 <SpaceBackground />
 
@@ -156,8 +82,6 @@ export function OrbitalCanvas() {
                 <Satellites />
                 <OrbitPaths />
 
-
-
                 {/* Mouse controls */}
                 <OrbitControls
                     enablePan={true}
@@ -175,7 +99,7 @@ export function OrbitalCanvas() {
             {isLoading && (
                 <LoadingScreen
                     progress={progress}
-                    message={message}
+                    message="Loading orbital catalogs..."
                 />
             )}
 

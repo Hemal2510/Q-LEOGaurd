@@ -1,7 +1,7 @@
-import type { OrbitalState, PhysicalProperties } from '../../../models/satellite';
+import type { OrbitalState } from '../../../models/satellite';
 import type { Vector3D } from '../../math/vector';
 import { magnitude } from '../../math/vector';
-import type { ForceModel } from './forceModel';
+import type { ForceModel } from './ForceModel';
 import { EARTH_MU, EARTH_J2, EARTH_RADIUS } from '../../../config/constants';
 
 export class J2Force implements ForceModel {
@@ -9,9 +9,7 @@ export class J2Force implements ForceModel {
     public enabled = true;
 
     calculateAcceleration(
-        state: OrbitalState,
-        _properties: PhysicalProperties,
-        _epoch: number
+        state: OrbitalState
     ): Vector3D {
         const r = state.position;
         const [x, y, z] = r;

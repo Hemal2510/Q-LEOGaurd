@@ -1,7 +1,7 @@
 // src/data/tle/tleLoader.ts
 
-import * as satellite from 'satellite.js';
-import type { Satellite } from '../../models/satellite';
+import { propagate, SatRecError, twoline2satrec } from 'satellite.js';
+import type { ObjectCategory, Satellite } from '../../models/satellite';
 
 /**
  * Celestrak TLE group endpoints proxied through Vite dev server.
@@ -22,7 +22,7 @@ const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
  * Count limits how many satellites we take from each group.
  */
 
-const TLE_GROUPS: { group: string; count: number; category: string }[] = [
+const TLE_GROUPS: { group: string; count: number; category: ObjectCategory }[] = [
     // LEO — dense traffic
     { group: 'starlink',             count: 60,  category: 'satellite'    },
     { group: 'cosmos-2251-debris',   count: 30,  category: 'debris'       },
@@ -109,7 +109,7 @@ function writeCache(group: string, data: string): void {
  * @param group Celestrak group identifier
  * @returns Raw TLE text
  */
-async function fetchTLEGroup(group: string): Promise<string> {
+async function fetchTLEGroup(group: string, signal?: AbortSignal): Promise<string> {
     const cached = readCache(group);
     if (cached) {
         console.log(`TLE cache hit: ${group}`);
@@ -118,7 +118,7 @@ async function fetchTLEGroup(group: string): Promise<string> {
 
     console.log(`TLE fetch: ${group}`);
     const url = `${CELESTRAK_BASE}?GROUP=${group}&FORMAT=TLE`;
-    const response = await fetch(url);
+    const response = await fetch(url, { signal });
 
     if (!response.ok) {
         throw new Error(
@@ -176,32 +176,29 @@ function parseTLEText(raw: string): TLEEntry[] {
  * @param category Object category for visualization coloring
  * @returns Satellite model or null if propagation fails
  */
-function tleToSatellite(entry: TLEEntry, category: string): Satellite | null {
+function tleToSatellite(entry: TLEEntry, category: ObjectCategory): Satellite | null {
     try {
-        const satrec = satellite.twoline2satrec(entry.line1, entry.line2);
+        const satrec = twoline2satrec(entry.line1, entry.line2);
 
-        if (satrec.error !== 0) return null;
+        if (satrec.error !== SatRecError.None) return null;
 
         const now = new Date();
-        const pv  = satellite.propagate(satrec, now);
+        const pv = propagate(satrec, now);
+        if (!pv) return null;
 
-        if (!pv.position || !pv.velocity) return null;
-
-        const pos = pv.position as { x: number; y: number; z: number };
-        const vel = pv.velocity as { x: number; y: number; z: number };
+        const { position: pos, velocity: vel } = pv;
 
         // SGP4 returns km and km/s — convert to meters and m/s
         return {
             id:       `tle-${satrec.satnum}`,
             name:     entry.name,
             noradId:  parseInt(satrec.satnum, 10),
-            category: category as 'satellite' | 'debris' | 'rocket-body',
+            category,
             state: {
                 position: [pos.x * 1000, pos.y * 1000, pos.z * 1000], // km → m
                 velocity: [vel.x * 1000, vel.y * 1000, vel.z * 1000], // km/s → m/s
                 epoch:    0,
             },
-            forces: [],
         };
     } catch {
         return null;
@@ -219,7 +216,8 @@ function tleToSatellite(entry: TLEEntry, category: string): Satellite | null {
  * @returns Array of Satellite models ready for SimulationEngine
  */
 export async function loadTLESatellites(
-    onProgress?: (loaded: number, total: number) => void
+    onProgress?: (loaded: number, total: number) => void,
+    signal?: AbortSignal
 ): Promise<Satellite[]> {
     const satellites: Satellite[] = [];
     const total = TLE_GROUPS.length;
@@ -227,8 +225,9 @@ export async function loadTLESatellites(
     for (let i = 0; i < TLE_GROUPS.length; i++) {
         const { group, count, category } = TLE_GROUPS[i];
 
+        signal?.throwIfAborted();
         try {
-            const raw     = await fetchTLEGroup(group);
+            const raw     = await fetchTLEGroup(group, signal);
             const entries = parseTLEText(raw).slice(0, count);
 
             for (const entry of entries) {
@@ -236,11 +235,12 @@ export async function loadTLESatellites(
                 if (sat) satellites.push(sat);
             }
 
-            onProgress?.(i + 1, total);
         } catch (err) {
+            signal?.throwIfAborted();
             console.error(`Failed to load TLE group "${group}":`, err);
             // Continue with other groups — partial data is better than nothing
         }
+        onProgress?.(i + 1, total);
     }
 
     // Remove duplicate satellites that appear

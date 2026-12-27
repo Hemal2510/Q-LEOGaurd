@@ -1,7 +1,7 @@
 // src/features/visualization/components/OrbitPaths.tsx
 
 import { useMemo, useState, useEffect } from 'react';
-import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial } from 'three';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
 import { propagateRK4 } from '../../../core/physics/propagator';
 import { SIM_DEFAULT_CONFIG } from '../../../config/simConfig';
@@ -24,8 +24,9 @@ export function OrbitPaths() {
     useEffect(() => {
         const unsub = engine.subscribe(() => forceRender(v => v + 1));
         return unsub;
-    }, []);
+    }, [engine]);
 
+    const catalogVersion = engine.getCatalogVersion();
     const paths = useMemo(() => {
         return engine.getSatellites().map((sat) => {
             // Vis-viva circular approximation: T = 2π√(a³/μ), a ≈ |r|
@@ -57,10 +58,19 @@ export function OrbitPaths() {
             const geometry = new BufferGeometry();
             geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
 
-            return { id: sat.id, geometry };
+            const material = new LineBasicMaterial({ transparent: true, depthWrite: false });
+            return { id: sat.id, line: new Line(geometry, material) };
         });
+        // The engine mutates its catalog outside React and exposes a revision for invalidation.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [engine.getCatalogVersion()]);
+    }, [engine, scale, catalogVersion]);
+
+    useEffect(() => () => {
+        paths.forEach(({ line }) => {
+            line.geometry.dispose();
+            line.material.dispose();
+        });
+    }, [paths]);
 
     // Computed once per render, not once per path — O(n), not O(n²)
     const conjunctionIds = new Set(
@@ -75,22 +85,12 @@ export function OrbitPaths() {
                 const isSelected = path.id === selectedId;
 
                 return (
-                    <line key={path.id} geometry={path.geometry}>
-                        <lineBasicMaterial
-                            color={
-                                isSelected
-                                    ? '#fbbf24'
-                                    : isConjunction
-                                        ? '#ff3333'
-                                        : '#378add'
-                            }
-                            transparent
-                            opacity={
-                                isConjunction || isSelected ? 1.0 : 0.15
-                            }
-                            depthWrite={false}
-                        />
-                    </line>
+                    <primitive
+                        key={path.id}
+                        object={path.line}
+                        material-color={isSelected ? '#fbbf24' : isConjunction ? '#ff3333' : '#378add'}
+                        material-opacity={isConjunction || isSelected ? 1.0 : 0.15}
+                    />
                 );
             })}
         </group>

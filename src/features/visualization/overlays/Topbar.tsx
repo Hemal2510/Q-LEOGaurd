@@ -63,7 +63,7 @@ export function Topbar({
         return () => {
             cancelAnimationFrame(rafRef.current);
         };
-    }, []);
+    }, [engine]);
 
     return (
         <div style={{
@@ -133,6 +133,7 @@ export function Topbar({
 
                         <button
                             onClick={() => engine.clearSelection()}
+                            aria-label="Clear satellite selection"
                             style={{
                                 background: 'transparent',
                                 border: 'none',
@@ -176,6 +177,7 @@ export function Topbar({
 
                     <button
                         onClick={onOpenConjunctions}
+                        aria-label="View conjunctions"
                         style={{
                             background: 'rgba(248,113,113,0.08)',
                             border: '1px solid #f8717133',

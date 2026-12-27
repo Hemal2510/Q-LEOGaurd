@@ -7,16 +7,16 @@ import {SunGravityForce} from '../core/physics/forces/ThirdBodyForces';
 import {MoonGravityForce} from '../core/physics/forces/ThirdBodyForces';
 import {AtmosphericDragForce} from "../core/physics/forces/AtmosphericDragForce.ts";
 import { propagateRK4 } from '../core/physics/propagator';
-import { DEFAULT_SATELLITES, SIM_DEFAULT_CONFIG } from '../config/simConfig';
+import { SIM_DEFAULT_CONFIG } from '../config/simConfig';
+import { OFFLINE_CATALOG_V1 } from '../data/fixtures/offlineCatalog';
 import { TimeController } from './TimeController';
 import type { SimulationState } from './SimulationState';
 import { ConjunctionDetector } from './ConjunctionDetector';
 import type { ConjunctionEvent } from '../models/conjunction';
 import { SolarRadiationPressure } from '../core/physics/forces/SolarRadiationPressure';
 import { J2Force } from '../core/physics/forces/J2Force.ts';
-import { ConjunctionStore } from './ConjunctionStore';
+import { ConjunctionStore } from './Conjunctionstore';
 import type { ForecastConjunctionEvent } from './ConjunctionForecastWorker';
-import { buildPairKey } from '../models/conjunctionLifecycle';
 
 
 export type SimListener = (state: SimulationState) => void;
@@ -162,7 +162,7 @@ export class SimulationEngine {
             );
         } else {
             this.satellites = JSON.parse(
-                JSON.stringify(DEFAULT_SATELLITES)
+                JSON.stringify(OFFLINE_CATALOG_V1)
             );
         }
 
@@ -177,6 +177,8 @@ export class SimulationEngine {
         ];
 
         this.timeController.reset();
+        this.selectedSatelliteId = null;
+        this.catalogVersion++;
 
         this.activeConjunctions = [];
         this.lastConjunctionUpdate = 0;
@@ -249,6 +251,7 @@ export class SimulationEngine {
                 enabled: f.enabled,
             })),
             activeConjunctions: this.activeConjunctions,
+            isForecastRunning: this.forecastInFlight,
 
             // Re-derived fresh against current sim time AND current
             // satellite state on every call — status and Pc can never

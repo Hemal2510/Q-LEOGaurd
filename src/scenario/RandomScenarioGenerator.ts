@@ -122,7 +122,7 @@ function executeScenario(
         const params = { targetId: target.id, tcaOffsetSeconds, missDistanceMeters, closingSpeedMps, approachGeometry };
 
         try {
-            const solved = solveInterceptState(target, params, engine.getForceModels(), engine.getSimulationTimestamp());
+            const solved = solveInterceptState(target, params, engine.getForceModels());
             const colliderId = `synth-collider-${Date.now()}-${i}`;
             const scenarioId = buildPairKey(target.id, colliderId);
 

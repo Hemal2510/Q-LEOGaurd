@@ -1,4 +1,4 @@
-import type { OrbitalState, PhysicalProperties } from '../../../models/satellite';
+import type { OrbitalState } from '../../../models/satellite';
 import type { Vector3D } from '../../math/vector';
 import { magnitude, scale } from '../../math/vector';
 import type { ForceModel } from './ForceModel';
@@ -18,13 +18,10 @@ export class GravityForce implements ForceModel {
      *
      * @param state Current orbital state containing the position vector r
      * @param _properties Unused for basic central gravity
-     * @param _epoch Unused for central gravity
      * @returns Acceleration vector in m/s^2
      */
     calculateAcceleration(
-        state: OrbitalState,
-        _properties: PhysicalProperties,
-        _epoch: number
+        state: OrbitalState
     ): Vector3D {
         const r = state.position;
         const rMag = magnitude(r);

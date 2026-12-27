@@ -106,8 +106,7 @@ function escapeVelocity(radiusMeters: number): number {
 export function solveInterceptState(
     target: Satellite,
     params: ScenarioParams,
-    forces: ForceModel[],
-    currentEpoch: number
+    forces: ForceModel[]
 ): SyntheticStateVector {
     const { tcaOffsetSeconds, missDistanceMeters, closingSpeedMps, approachGeometry } = params;
 

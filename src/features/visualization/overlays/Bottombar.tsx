@@ -27,15 +27,15 @@ export function BottomBar({ simState }: BottomBarProps) {
 
     const handleTogglePause = useCallback(() => {
         engine.togglePause();
-    }, []);
+    }, [engine]);
 
     const handleReset = useCallback(() => {
         engine.reset();
-    }, []);
+    }, [engine]);
 
     const handleTimeScale = useCallback((scale: number) => {
         engine.setTimeScale(scale);
-    }, []);
+    }, [engine]);
 
     return (
         <div style={{

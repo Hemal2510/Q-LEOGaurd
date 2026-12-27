@@ -3,6 +3,8 @@
 import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame, useLoader } from '@react-three/fiber';
+import dayTextureUrl from '../../../assets/textures/earth_daymap.jpg';
+import nightTextureUrl from '../../../assets/textures/earth_nightmap.jpg';
 import { TextureLoader } from 'three';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
 import { EARTH_RADIUS, EARTH_ROTATION_RATE } from '../../../config/constants';
@@ -84,8 +86,8 @@ export function Earth() {
     const engine   = SimulationEngine.getInstance();
 
     const [dayMap, nightMap] = useLoader(TextureLoader, [
-        '/src/assets/textures/earth_daymap.jpg',
-        '/src/assets/textures/earth_nightmap.jpg',
+        dayTextureUrl,
+        nightTextureUrl,
     ]);
 
     const uniforms = useMemo(() => ({

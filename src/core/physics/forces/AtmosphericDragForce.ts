@@ -21,8 +21,7 @@ export class AtmosphericDragForce implements ForceModel {
 
     calculateAcceleration(
         state: OrbitalState,
-        properties: PhysicalProperties,
-        _epoch: number
+        properties: PhysicalProperties
     ): Vector3D {
         const mass = properties.mass ?? 100;
         const dragCoefficient = properties.dragCoefficient ?? 2.2;

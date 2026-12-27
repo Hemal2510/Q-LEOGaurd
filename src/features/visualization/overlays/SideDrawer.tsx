@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
 import type { SimulationState } from '../../../simulation/SimulationState';
 import type { DrawerType } from './types';
-import { injectDevTestBatch } from '../../../scenario/devTestInjection';
 import {
     generateManualScenario,
     generateWeightedCollisionScenario,
@@ -44,11 +43,11 @@ export function SideDrawer({ activeDrawer, simState }: SideDrawerProps) {
 
     const handleToggleForce = useCallback((name: string) => {
         engine.toggleForce(name);
-    }, []);
+    }, [engine]);
 
     const handleTimeScale = useCallback((scale: number) => {
         engine.setTimeScale(scale);
-    }, []);
+    }, [engine]);
 
     return (
         <div style={{

@@ -202,7 +202,7 @@ export function runConjunctionForecast(
         throw new Error('horizonSeconds must be positive');
     }
 
-    let forecastCatalog = cloneCatalog(liveCatalog);
+    const forecastCatalog = cloneCatalog(liveCatalog);
     const forces = buildForceModels();
     const detector = new ConjunctionDetector();
 
@@ -228,8 +228,6 @@ export function runConjunctionForecast(
             mergeEvent(eventMap, event, config.windowSizeSeconds);
         }
     }
-
-    forecastCatalog = null as unknown as Satellite[];
 
     return Array.from(eventMap.values());
 }

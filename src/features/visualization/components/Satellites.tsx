@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group, Mesh } from 'three';
+import type { Group, Mesh, MeshBasicMaterial } from 'three';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
 import { SIM_DEFAULT_CONFIG } from '../../../config/simConfig';
 
@@ -90,7 +90,7 @@ export function Satellites() {
     useEffect(() => {
         const unsub = engine.subscribe(() => forceRender(v => v + 1));
         return unsub;
-    }, []);
+    }, [engine]);
 
     useFrame(() => {
         if (!groupRef.current) return;
@@ -113,7 +113,7 @@ export function Satellites() {
 
         for (let i = 0; i < children.length; i++) {
             const mesh = children[i] as Mesh;
-            const material = mesh.material as any;
+            const material = mesh.material as MeshBasicMaterial;
             const satelliteId = mesh.userData.satelliteId;
             const isSynthetic = mesh.userData.isSynthetic;
 
@@ -141,7 +141,7 @@ export function Satellites() {
             }
 
             material.color.set(
-                orbitColor(satellites[i].state.position as [number, number, number])
+                orbitColor(satellites[i].state.position)
             );
         }
     });
@@ -180,7 +180,7 @@ export function Satellites() {
                                         ? SYNTHETIC_COLOR
                                         : risk !== undefined
                                             ? `rgb(${r * 255}, ${g * 255}, ${b * 255})`
-                                            : orbitColor(sat.state.position as [number, number, number])
+                                            : orbitColor(sat.state.position)
                             }
                         />
                     </mesh>
