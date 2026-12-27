@@ -9,6 +9,12 @@ import { SIM_DEFAULT_CONFIG } from '../../../config/simConfig';
 /** Satellite marker radius in WebGL units. Units: WebGL units */
 const MARKER_RADIUS = 0.15;
 
+/** Synthetic satellites render larger than real ones — easier to spot in a crowd. */
+const SYNTHETIC_MARKER_RADIUS = 0.24;
+
+/** Fixed color for synthetic satellites — overrides regime/risk coloring entirely, so an injected object is unmistakable regardless of its orbit or conjunction state. */
+const SYNTHETIC_COLOR = '#f472b6';
+
 /**
  * Risk score (0-100) above which a conjunction marker actively pulses.
  * Below this, risk is still color-coded but held static — pulsing
@@ -67,6 +73,12 @@ function getConjunctionRiskMap(engine: SimulationEngine): Map<string, number> {
  * Position updates and conjunction coloring run every frame via useFrame,
  * bypassing React state. React re-render only happens on catalog/selection
  * change (via engine subscription), to rebuild mesh children.
+ *
+ * Synthetic satellites (isSynthetic: true, from the Scenario Engine) are
+ * rendered larger and in a fixed magenta color that overrides regime and
+ * risk coloring entirely — this is deliberate: during scenario testing
+ * you need to be able to spot the injected object at a glance, not have
+ * it blend into the real catalog's color scheme.
  */
 export function Satellites() {
     const groupRef = useRef<Group>(null);
@@ -103,12 +115,20 @@ export function Satellites() {
             const mesh = children[i] as Mesh;
             const material = mesh.material as any;
             const satelliteId = mesh.userData.satelliteId;
+            const isSynthetic = mesh.userData.isSynthetic;
 
-            // Selection takes visual priority over conjunction alert —
-            // an explicit user click should always be clearly visible.
+            // Synthetic takes visual priority over EVERYTHING except an
+            // explicit user selection — an injected test object must
+            // always be identifiable at a glance regardless of its
+            // conjunction state.
             if (satelliteId === selectedId) {
                 const pulse = 0.7 + 0.3 * Math.sin(performance.now() * 0.005);
                 material.color.setRGB(pulse, 0, pulse);
+                continue;
+            }
+
+            if (isSynthetic) {
+                material.color.set(SYNTHETIC_COLOR);
                 continue;
             }
 
@@ -143,20 +163,24 @@ export function Satellites() {
                 return (
                     <mesh
                         key={sat.id}
-                        userData={{ satelliteId: sat.id }}
+                        userData={{ satelliteId: sat.id, isSynthetic: sat.isSynthetic ?? false }}
                         onClick={(e) => {
                             e.stopPropagation();
                             engine.selectSatellite(sat.id);
                         }}
                     >
-                        <sphereGeometry args={[MARKER_RADIUS, 8, 8]} />
+                        <sphereGeometry
+                            args={[sat.isSynthetic ? SYNTHETIC_MARKER_RADIUS : MARKER_RADIUS, 8, 8]}
+                        />
                         <meshBasicMaterial
                             color={
                                 isSelected
                                     ? '#fbbf24'
-                                    : risk !== undefined
-                                        ? `rgb(${r * 255}, ${g * 255}, ${b * 255})`
-                                        : orbitColor(sat.state.position as [number, number, number])
+                                    : sat.isSynthetic
+                                        ? SYNTHETIC_COLOR
+                                        : risk !== undefined
+                                            ? `rgb(${r * 255}, ${g * 255}, ${b * 255})`
+                                            : orbitColor(sat.state.position as [number, number, number])
                             }
                         />
                     </mesh>

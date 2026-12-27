@@ -8,6 +8,8 @@ import {
     GEO_MIN_ALTITUDE_METERS,
 } from '../config/constants';
 
+import { isDockedPair } from '../config/dockedObjectGroups';
+
 /**
  * Stage 1 coarse conjunction screen.
  *
@@ -18,10 +20,25 @@ import {
  * it operates purely on Keplerian elements (a, e) derived from the
  * satellite's current state.
  *
- * Two filters, cheapest/most-rejecting first:
+ * Three filters now, cheapest/most-rejecting first:
  *  1. Orbital regime bucket (LEO/MEO/GEO) — O(n), single pass
  *  2. Perigee/apogee altitude-band overlap within each bucket —
  *     O(n log n) via sort + sweep, NOT O(n^2) pairwise
+ *  3. Known docked/permanently-co-located pair exclusion — O(1) per
+ *     pair via precomputed lookup (see dockedObjectGroups.ts)
+ *
+ * WHY FILTER 3 EXISTS: objects like ISS modules (Zarya, Nauka, Poisk)
+ * each carry independent NORAD IDs but are physically bolted together
+ * — permanently a few meters apart. Their TLEs are correct; RK4
+ * propagation is correct; the "conjunction" isn't real, it's a catalog
+ * semantics artifact. No amount of propagation accuracy removes it,
+ * since the true physical separation really is that small, forever.
+ * Rejecting these pairs here (Stage 1) is strictly better than
+ * rejecting them in ConjunctionDetector.ts (Stage 2) — they never reach
+ * RK4/TCA evaluation at all. This is a GENERAL mechanism, not ISS-
+ * specific: dockedObjectGroups.ts holds an arbitrary list of clusters,
+ * and this filter treats every cluster identically regardless of what
+ * it's called or how many members it has.
  *
  * Output: candidate pairs to hand to ConjunctionDetector.evaluatePair()
  * for full RK4 + linearized TCA refinement (Stage 2).
@@ -154,7 +171,7 @@ function classifyRegime(
  *
  * @param satellites Full catalog with live RK4 state
  * @param mu Earth's gravitational parameter (m^3/s^2)
- * @returns Candidate pairs surviving regime + altitude-band filtering
+ * @returns Candidate pairs surviving regime + altitude-band + docked-pair filtering
  */
 export function coarseFilterCandidates(
     satellites: Satellite[],
@@ -198,6 +215,17 @@ export function coarseFilterCandidates(
                     break;
                 }
 
+                // Step 4: reject known permanently co-located pairs
+                // (e.g. ISS modules) — GENERAL mechanism, works for any
+                // cluster listed in dockedObjectGroups.ts, not just ISS.
+                // `continue`, not `break` — this pair being excluded
+                // says nothing about whether later pairs in the sweep
+                // overlap, so the altitude-sweep's early-exit logic
+                // above must stay untouched.
+                if (isDockedPair(satA.satelliteId, satB.satelliteId)) {
+                    continue;
+                }
+
                 candidates.push({
                     satelliteAId: satA.satelliteId,
                     satelliteBId: satB.satelliteId,
@@ -206,7 +234,7 @@ export function coarseFilterCandidates(
         }
     }
 
-    // Step 4: candidates are ready to be handed to
+    // Step 5: candidates are ready to be handed to
     // ConjunctionDetector.evaluatePair() for Stage 2 refinement.
     return candidates;
 }

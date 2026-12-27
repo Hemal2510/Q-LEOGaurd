@@ -1,5 +1,7 @@
 import type { SimulationState } from '../../../simulation/SimulationState';
 import type { ConjunctionStatus } from '../../../models/conjunctionLifecycle';
+import { PC_MANEUVER_THRESHOLD } from '../../../config/constants';
+
 
 interface ConjunctionDrawerProps {
     isOpen: boolean;
@@ -202,6 +204,7 @@ export function ConjunctionDrawer({
                                 </div>
 
                                 {/* Collision date/time + distance — new block */}
+                                {/* Collision date/time + distance + Pc */}
                                 <div
                                     style={{
                                         marginTop: 8,
@@ -216,6 +219,17 @@ export function ConjunctionDrawer({
                                     <div style={{ color: statusStyle.color, marginTop: 2, fontWeight: 600 }}>
                                         Miss Distance: {(event.missDistanceMeters / 1000).toFixed(2)} km
                                     </div>
+                                    {event.pc !== undefined && (
+                                        <div
+                                            style={{
+                                                marginTop: 2,
+                                                color: event.pc > 1e-4 ? '#f87171' : '#94a3b8',
+                                                fontWeight: event.pc > 1e-4 ? 600 : 400,
+                                            }}
+                                        >
+                                            Pc: {event.pc.toExponential(2)}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         );

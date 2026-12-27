@@ -1,15 +1,17 @@
 // src/features/visualization/overlays/SideDrawer.tsx
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
 import type { SimulationState } from '../../../simulation/SimulationState';
-
-type DrawerType =
-    'satellites' |
-    'forces' |
-    'settings' |
-    'conjunctions' |
-    null;
+import type { DrawerType } from './types';
+import { injectDevTestBatch } from '../../../scenario/devTestInjection';
+import {
+    generateManualScenario,
+    generateWeightedCollisionScenario,
+    TCA_WINDOW_OPTIONS,
+    MISS_DISTANCE_OPTIONS,
+    COLLISION_COUNT_OPTIONS,
+} from '../../../scenario/RandomScenarioGenerator';
 
 const TIME_SCALES = [1, 10, 60, 300, 600, 3600];
 
@@ -26,6 +28,7 @@ interface SideDrawerProps {
  * Panels:
  *  - satellites  → tracked object list with altitude + regime
  *  - forces      → force model toggles
+ *  - scenario    → Scenario Engine batch inject/remove (dev)
  *  - settings    → time scale presets
  */
 export function SideDrawer({ activeDrawer, simState }: SideDrawerProps) {
@@ -35,6 +38,7 @@ export function SideDrawer({ activeDrawer, simState }: SideDrawerProps) {
     const sideDrawerOpen =
         activeDrawer === 'satellites' ||
         activeDrawer === 'forces' ||
+        activeDrawer === 'scenario' ||
         activeDrawer === 'settings';
 
 
@@ -76,6 +80,11 @@ export function SideDrawer({ activeDrawer, simState }: SideDrawerProps) {
                     simState={simState}
                     onToggleForce={handleToggleForce}
                 />
+            )}
+
+            {/* Scenario Engine panel */}
+            {activeDrawer === 'scenario' && (
+                <ScenarioPanel simState={simState} />
             )}
 
             {/* Settings panel */}
@@ -136,7 +145,7 @@ function SatellitesPanel({ simState }: { simState: SimulationState }) {
 
                             transition: 'all 0.15s',
                         }}
-                        >
+                    >
                         <div>
                             <div style={{
                                 fontSize: 11,
@@ -145,6 +154,11 @@ function SatellitesPanel({ simState }: { simState: SimulationState }) {
                                 fontFamily: 'monospace',
                             }}>
                                 {sat.name}
+                                {sat.isSynthetic && (
+                                    <span style={{ color: '#f472b6', marginLeft: 6 }}>
+                                        SYN
+                                    </span>
+                                )}
                             </div>
                             <div style={{
                                 fontSize: 10,
@@ -230,6 +244,145 @@ function ForcesPanel({
                     </button>
                 </div>
             ))}
+        </div>
+    );
+}
+
+/**
+ * ScenarioPanel — dedicated panel for the Scenario Engine, split out of
+ * Settings per request. Currently a single dev-mode batch inject/remove
+ * toggle (up to 10 synthetic satellites). Will grow into full
+ * Benchmark/Random tabs with parameter controls once this core mechanism
+ * is fully verified — see ScenarioSimulator.ts / devTestInjection.ts.
+ */
+function ScenarioPanel({ simState }: { simState: SimulationState }) {
+    const [mode, setMode] = useState<'manual' | 'random'>('manual');
+    const [collisionCount, setCollisionCount] = useState(1);
+    const [tcaIndex, setTcaIndex] = useState(0);
+    const [missIndex, setMissIndex] = useState(0);
+    const [lastResult, setLastResult] = useState<string | null>(null);
+    const engine = SimulationEngine.getInstance();
+
+    const syntheticCount = simState.satellites.filter((s) => s.isSynthetic).length;
+    const hasSynthetic = syntheticCount > 0;
+
+    const formatResult = (result: ReturnType<typeof generateManualScenario>) => {
+        if (result.success && result.colliders) {
+            const summary = result.colliders
+                .map((c) => `${c.targetName} @ ${(c.tcaOffsetSeconds / 3600).toFixed(1)}h, ${c.missDistanceMeters.toFixed(0)}m`)
+                .join(' | ');
+            setLastResult(`${result.colliders.length} collision(s): ${summary} (+${result.fillerCount} filler)`);
+        } else {
+            setLastResult(`Failed: ${result.reason}`);
+        }
+    };
+
+    const handleGenerate = () => {
+        try {
+            const result =
+                mode === 'manual'
+                    ? generateManualScenario(
+                        collisionCount,
+                        TCA_WINDOW_OPTIONS[tcaIndex].value,
+                        MISS_DISTANCE_OPTIONS[missIndex].value,
+                        5
+                    )
+                    : generateWeightedCollisionScenario(
+                        5,
+                        COLLISION_COUNT_OPTIONS,
+                        TCA_WINDOW_OPTIONS,
+                        MISS_DISTANCE_OPTIONS,
+                        1800,
+                        [500, 3000],
+                        Date.now()
+                    );
+            formatResult(result);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            console.error('Scenario generation crashed:', err);
+            setLastResult(`Error: ${message}`);
+        }
+    };
+
+    const handleClear = () => { engine.clearAllSynthetic(); setLastResult(null); };
+
+    const btnStyle = (active: boolean) => ({
+        padding: '5px 10px',
+        borderRadius: 5,
+        border: `0.5px solid ${active ? '#f472b6' : '#1a3a5c'}`,
+        background: active ? 'rgba(244, 114, 182, 0.15)' : 'transparent',
+        color: active ? '#f472b6' : '#3d6a8a',
+        fontSize: 10,
+        cursor: 'pointer',
+        fontFamily: 'monospace',
+    });
+
+    return (
+        <div>
+            <DrawerTitle>Scenario Engine</DrawerTitle>
+
+            <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+                <button onClick={() => setMode('manual')} style={{ ...btnStyle(mode === 'manual'), flex: 1 }}>Manual</button>
+                <button onClick={() => setMode('random')} style={{ ...btnStyle(mode === 'random'), flex: 1 }}>Random</button>
+            </div>
+
+            <div style={{ fontSize: 11, color: '#a8d8f0', marginBottom: 12, fontFamily: 'monospace' }}>
+                Active synthetic: <span style={{ color: '#f472b6' }}>{syntheticCount}</span> / 20
+            </div>
+
+            {mode === 'manual' && (
+                <>
+                    <div style={{ fontSize: 9, color: '#3d6a8a', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'monospace' }}>
+                        Collision Count
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+                        {[1, 2, 3].map((n) => (
+                            <button key={n} onClick={() => setCollisionCount(n)} style={{ ...btnStyle(collisionCount === n), flex: 1 }}>{n}</button>
+                        ))}
+                    </div>
+
+                    <div style={{ fontSize: 9, color: '#3d6a8a', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'monospace' }}>
+                        Time Before Collision
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 14 }}>
+                        {TCA_WINDOW_OPTIONS.map((opt, i) => (
+                            <button key={opt.label} onClick={() => setTcaIndex(i)} style={btnStyle(tcaIndex === i)}>{opt.label}</button>
+                        ))}
+                    </div>
+
+                    <div style={{ fontSize: 9, color: '#3d6a8a', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'monospace' }}>
+                        Miss Distance
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
+                        {MISS_DISTANCE_OPTIONS.map((opt, i) => (
+                            <button key={opt.label} onClick={() => setMissIndex(i)} style={btnStyle(missIndex === i)}>{opt.label}</button>
+                        ))}
+                    </div>
+                </>
+            )}
+
+            {mode === 'random' && (
+                <div style={{ fontSize: 10, color: '#3d6a8a', marginBottom: 14, fontFamily: 'monospace', lineHeight: 1.5 }}>
+                    Count, timing, and miss distance all rolled from weighted tables (70/20/10 collision-count split, even split across time/distance bands).
+                </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                <button onClick={handleGenerate} style={{ flex: 1, padding: '8px 10px', borderRadius: 6, border: '0.5px solid #f472b6', background: 'rgba(244, 114, 182, 0.12)', color: '#f472b6', fontSize: 11, cursor: 'pointer', fontFamily: 'monospace' }}>
+                    Generate Scenario
+                </button>
+                {hasSynthetic && (
+                    <button onClick={handleClear} style={{ padding: '8px 10px', borderRadius: 6, border: '0.5px solid #3d6a8a', background: 'rgba(61, 106, 138, 0.12)', color: '#a8d8f0', fontSize: 11, cursor: 'pointer', fontFamily: 'monospace' }}>
+                        Clear
+                    </button>
+                )}
+            </div>
+
+            {lastResult && (
+                <div style={{ fontSize: 10, color: '#3d6a8a', marginTop: 4, fontFamily: 'monospace', lineHeight: 1.5 }}>
+                    {lastResult}
+                </div>
+            )}
         </div>
     );
 }

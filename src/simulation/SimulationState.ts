@@ -41,6 +41,8 @@ export interface SimulationState {
 
     selectedSatelliteId: string | null;
 
+    isForecastRunning: boolean;
+
     /**
      * Raw live-detector output (last 5s throttled pass). Kept for
      * backward compatibility with anything still reading it directly.

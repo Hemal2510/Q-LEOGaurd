@@ -1,6 +1,6 @@
 // src/features/visualization/overlays/SideRail.tsx
 
-type DrawerType = 'satellites' | 'forces' | 'settings' | null;
+import type { DrawerType } from './types';
 
 interface SideRailProps {
     activeDrawer: DrawerType;
@@ -17,7 +17,8 @@ const RAIL_BUTTONS: {
 }[] = [
     { id: 'satellites', icon: '◎', label: 'Satellites' },
     { id: 'forces',     icon: '⚡', label: 'Force Models' },
-    { id: 'settings',  icon: '⚙', label: 'Settings' },
+    { id: 'scenario',   icon: '✦', label: 'Scenario Engine' },
+    { id: 'settings',   icon: '⚙', label: 'Settings' },
 ];
 
 

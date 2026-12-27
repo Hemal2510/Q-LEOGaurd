@@ -13,49 +13,71 @@ import { SIM_DEFAULT_CONFIG } from '../config/simConfig';
 
 /**
  * Stage 3 (forecast layer): runs the full conjunction pipeline forward
- * across a multi-day horizon, sampled at fixed coarse windows.
+ * across a multi-day horizon.
  *
- * Pipeline (agreed spec):
- *   Deep copy live catalog (ONCE)
- *   FOR each window (0 -> horizon, step = windowSizeSeconds):
- *     Propagate the SAME rolling clone forward by one window
- *       (cumulative advance, NOT re-propagated from live state each time —
- *        re-basing from live state each window would silently reintroduce
- *        the "stale initial elements" error this project already fixed
- *        for Stage 1 element derivation)
- *     Stage 1 + Stage 2 (existing ConjunctionDetector, which already
- *       calls the Stage 1 coarse filter internally)
- *     Merge into running event map:
- *       samePair && |ΔTCA| <= windowSizeSeconds / 2
- *         -> keep whichever has smaller missDistanceMeters
- *         -> update TCA, risk, relative velocity from the KEPT event
- *         -> preserve firstDetectedAt from the ORIGINAL entry
- *         -> update lastUpdatedAt to current window's timestamp
- *   Return merged event list. Rolling clone is discarded (goes out of
- *   scope / GC'd — nothing external references it).
+ * REVISED DESIGN — detection cadence decoupled from window size:
  *
- * This module runs inside a dedicated Web Worker (see worker entry point)
- * to avoid blocking the main thread across the full multi-day, multi-window
- * batch. It does NOT touch SimulationEngine's live satellite catalog.
+ * The PREVIOUS version advanced by a full windowSizeSeconds (e.g. 6
+ * hours) and only ran detector.detect() ONCE, at each window's end. This
+ * was a real bug, not a minor imprecision: ConjunctionDetector predicts
+ * TCA via linear straight-line extrapolation, explicitly valid only for
+ * SHORT lookaheads (see ConjunctionDetector.ts header). A LEO satellite
+ * completes a full orbit roughly every 90-100 minutes, so a 6-hour gap
+ * between snapshot checks spans 4-6 full orbits — any conjunction whose
+ * TCA fell between two snapshots was invisible to the forecast entirely,
+ * regardless of how real or severe it was. This affected injected
+ * scenario satellites most visibly (random TCA, almost never aligned to
+ * a 6-hour boundary) but affects real-satellite forecasting too.
+ *
+ * FIX: detect() is now called every DETECTION_INTERVAL_SECONDS (much
+ * finer-grained than the old window size), continuously across the full
+ * horizon, using the SAME propagation substeps that were already being
+ * computed — this does NOT increase propagation cost (total substep
+ * count is fixed by horizonSeconds / subStepSeconds regardless of how
+ * often we pause to check), it just stops wasting the intermediate
+ * states we were already computing.
+ *
+ * windowSizeSeconds is now used ONLY for merge tolerance (deciding
+ * whether two nearby detections represent the same physical encounter
+ * re-detected on a later pass, vs. a genuinely distinct event) — it no
+ * longer controls detection cadence at all.
+ *
+ * EXECUTION: this module's runConjunctionForecast() is a pure function
+ * with no side effects and no dependency on the main thread — it is
+ * invoked from src/simulation/conjunctionForecast.worker.ts, which runs
+ * it inside an actual dedicated Web Worker via postMessage/onmessage.
+ * SimulationEngine.runForecastNow() talks to that worker; it no longer
+ * calls this function directly on the main thread. Keeping the pure
+ * computation here (rather than inline in the .worker.ts file) means
+ * this function can also be unit-tested directly, without spinning up a
+ * real Worker in the test environment.
  */
 
 /** Extended event shape with forecast bookkeeping fields. */
 export interface ForecastConjunctionEvent extends ConjunctionEvent {
-    firstDetectedAt: number; // simulationTimestamp of first detection (seconds)
-    lastUpdatedAt: number;   // simulationTimestamp of most recent merge (seconds)
+    firstDetectedAt: number;
+    lastUpdatedAt: number;
 }
 
 export interface ForecastConfig {
-    horizonSeconds: number;     // total forecast horizon, e.g. 7 days = 604800
-    windowSizeSeconds: number;  // coarse step size, e.g. 6 hours = 21600
-    startTimestamp: number;     // simulation timestamp to begin forecasting from (seconds)
+    horizonSeconds: number;
+    windowSizeSeconds: number;  // now used ONLY as merge tolerance, not detection cadence
+    startTimestamp: number;
 }
 
 /**
- * Builds the standard force model set. Mirrors SimulationEngine.reset()'s
- * force list exactly — the forecast must use the same physics as live
- * propagation, or the two will silently diverge.
+ * How often (sim seconds) detection actually runs across the horizon.
+ * MUST be small enough that ConjunctionDetector's own trusted linear
+ * extrapolation lookahead (MAX_TCA_LOOKAHEAD_SECONDS, in
+ * conjunctionConfig.ts) comfortably covers the gap between two
+ * consecutive detection passes — otherwise the same blind-spot bug just
+ * reappears at a smaller scale. 300s is a conservative default; if
+ * MAX_TCA_LOOKAHEAD_SECONDS turns out to be smaller than this, tighten
+ * this constant to match (same principle already applied to
+ * LIVE_CHECK_MAX_SIM_GAP_SECONDS in SimulationEngine.ts).
  */
+const DETECTION_INTERVAL_SECONDS = 120;
+
 function buildForceModels() {
     return [
         new GravityForce(),
@@ -67,21 +89,14 @@ function buildForceModels() {
     ];
 }
 
-/**
- * Deep-clones a satellite catalog. Same pattern as
- * SimulationEngine.reset() — JSON round-trip is sufficient since
- * Satellite state contains only plain numeric fields.
- */
 function cloneCatalog(satellites: Satellite[]): Satellite[] {
     return JSON.parse(JSON.stringify(satellites));
 }
 
 /**
- * Advances every satellite in the given catalog forward by
- * `durationSeconds`, using `subStepSeconds`-sized RK4 steps.
- *
- * NOTE: this mutates the catalog in place (it's the rolling clone,
- * never the live one — caller is responsible for that guarantee).
+ * Advances every satellite in the catalog forward by durationSeconds,
+ * using subStepSeconds-sized RK4 steps. Mutates the catalog in place —
+ * caller guarantees this is always the rolling clone, never live state.
  */
 function advanceCatalog(
     catalog: Satellite[],
@@ -108,23 +123,17 @@ function advanceCatalog(
 }
 
 /**
- * Merges a freshly detected event into the running event map per the
- * agreed merge rule. Mutates `eventMap` in place.
+ * Merges a freshly detected event into the running event map.
  *
- * Merge rule:
- *   samePair && |ΔTCA| <= windowSizeSeconds / 2
- *     -> keep event with smaller missDistanceMeters
- *     -> update TCA, risk, relative velocity from the kept event
- *     -> preserve firstDetectedAt from the existing entry
- *     -> update lastUpdatedAt to the new detection's timestamp
- *
- * If no existing entry matches, the new event is inserted fresh with
- * firstDetectedAt = lastUpdatedAt = its own simulationTimestamp.
+ * windowSizeSeconds here is the MERGE TOLERANCE — how close two TCA
+ * predictions from different detection passes need to be to count as
+ * "the same physical encounter, re-detected," vs. genuinely distinct
+ * events. This is now fully independent of how often detect() runs.
  */
 function mergeEvent(
     eventMap: Map<string, ForecastConjunctionEvent>,
     newEvent: ConjunctionEvent,
-    windowSizeSeconds: number
+    mergeToleranceSeconds: number
 ): void {
     const pairKey = [newEvent.satelliteAId, newEvent.satelliteBId]
         .sort()
@@ -146,10 +155,7 @@ function mergeEvent(
         existing.timeToClosestApproachSeconds
     );
 
-    // Different real-world encounter (same pair, but far enough apart
-    // in TCA to not be the same event) — treat as a new timeline entry.
-    // Use a composite key so it doesn't collide with the existing one.
-    if (deltaTca > windowSizeSeconds / 2) {
+    if (deltaTca > mergeToleranceSeconds) {
         const distinctKey = `${pairKey}::${newEvent.simulationTimestamp}`;
         eventMap.set(distinctKey, {
             ...newEvent,
@@ -159,28 +165,29 @@ function mergeEvent(
         return;
     }
 
-    // Same event, re-detected in an adjacent window — merge per the rule.
     const keepNew = newEvent.missDistanceMeters < existing.missDistanceMeters;
-
     const kept = keepNew ? newEvent : existing;
 
     eventMap.set(pairKey, {
         ...kept,
-        firstDetectedAt: existing.firstDetectedAt, // always preserved
-        lastUpdatedAt: newEvent.simulationTimestamp, // always the latest pass
+        firstDetectedAt: existing.firstDetectedAt,
+        lastUpdatedAt: newEvent.simulationTimestamp,
     });
 }
 
 /**
  * Runs the full 7-day (or configurable horizon) conjunction forecast.
+ * Detection now runs continuously at DETECTION_INTERVAL_SECONDS cadence
+ * across the whole horizon — see file header for why this replaced the
+ * old once-per-6-hour-window approach.
  *
- * @param liveCatalog Current live satellite catalog (READ-ONLY — this
- *   function clones it once internally and never mutates the input)
- * @param config Forecast horizon, window size, start timestamp
- * @param subStepSeconds RK4 sub-step size used to advance between
- *   windows (independent of window size — smaller substeps = more
- *   accurate propagation, at proportionally higher cost per window)
- * @returns Merged conjunction timeline across the full horizon
+ * PURE FUNCTION — no side effects, no reference to `self`/`window`/main
+ * thread state. This is what makes it safe to call both directly (e.g.
+ * from a unit test) and from inside conjunctionForecast.worker.ts.
+ *
+ * @param liveCatalog Current live satellite catalog (READ-ONLY)
+ * @param config Forecast horizon, merge tolerance (windowSizeSeconds), start timestamp
+ * @param subStepSeconds RK4 sub-step size for propagation
  */
 export function runConjunctionForecast(
     liveCatalog: Satellite[],
@@ -195,47 +202,33 @@ export function runConjunctionForecast(
         throw new Error('horizonSeconds must be positive');
     }
 
-    // Deep copy live catalog ONCE. This is the rolling clone — it gets
-    // advanced cumulatively window over window and is never re-based
-    // from the live catalog again inside this run.
     let forecastCatalog = cloneCatalog(liveCatalog);
     const forces = buildForceModels();
     const detector = new ConjunctionDetector();
 
     const eventMap = new Map<string, ForecastConjunctionEvent>();
 
-    const windowCount = Math.ceil(
-        config.horizonSeconds / config.windowSizeSeconds
-    );
-
+    const passCount = Math.ceil(config.horizonSeconds / DETECTION_INTERVAL_SECONDS);
     let currentTimestamp = config.startTimestamp;
 
-    for (let w = 0; w < windowCount; w++) {
+    for (let p = 0; p < passCount; p++) {
 
-        // Advance the SAME rolling clone forward by one window.
         advanceCatalog(
             forecastCatalog,
-            config.windowSizeSeconds,
+            DETECTION_INTERVAL_SECONDS,
             subStepSeconds,
             forces
         );
 
-        currentTimestamp += config.windowSizeSeconds;
+        currentTimestamp += DETECTION_INTERVAL_SECONDS;
 
-        // Stage 1 (regime + altitude filter) runs internally inside
-        // detector.detect() via coarseFilterCandidates(). Stage 2
-        // (RK4-state-based TCA + risk) runs on the surviving candidates.
-        const windowEvents = detector.detect(forecastCatalog, currentTimestamp);
+        const passEvents = detector.detect(forecastCatalog, currentTimestamp);
 
-        for (const event of windowEvents) {
+        for (const event of passEvents) {
             mergeEvent(eventMap, event, config.windowSizeSeconds);
         }
     }
 
-    // Rolling clone goes out of scope here — nothing external holds a
-    // reference to it, so it's eligible for GC. Explicit null for clarity
-    // inside a worker, where memory pressure across repeated forecast
-    // runs is worth being deliberate about.
     forecastCatalog = null as unknown as Satellite[];
 
     return Array.from(eventMap.values());

@@ -31,6 +31,15 @@ export interface UnifiedConjunctionEvent {
     riskScore: number;
 
     /**
+     * Alfriend-Akella collision probability [0,1), isotropic closed form.
+     * Re-derived live in ConjunctionStore.getAll() alongside status —
+     * NEVER trust a stored value, same rule as status. Only undefined if
+     * one or both satellites couldn't be found in the current live
+     * catalog at read time (e.g. mid-prune, injected object just removed).
+     */
+    pc?: number;
+
+    /**
      * Absolute simulation timestamp (seconds) of closest approach.
      * This is the field date/time formatting will be built on top of
      * once the TimeController epoch accessor is confirmed — NOT stored

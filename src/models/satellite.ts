@@ -1,5 +1,5 @@
 import type { Vector3D } from '../core/math/vector';
-import type { ForceModel } from '../core/physics/forces/ForceModel';
+
 /**
  * Classical Keplerian orbital elements.
  * Extremely useful for analytical descriptions of orbits.
@@ -45,6 +45,10 @@ export interface Satellite {
     id: string;                   // Unique UUID or designator
     name: string;                 // Readable name (e.g., ISS, Sentinel-1)
     noradId?: number;             // Catalog ID if parsed from TLE
+    category?: ObjectCategory;    // satellite / debris / rocket-body classification
+    isSynthetic?: boolean;        // true if created by the Scenario Engine, not real telemetry
+    scenarioId?: string;          // set to buildPairKey(targetId, syntheticId) at injection time —
+    // links this satellite to its ConjunctionStore event for cleanup
     state: OrbitalState;          // Dynamic orbital coordinates
     properties?: PhysicalProperties; // Aerodynamic, mass, and propulsion properties
 }

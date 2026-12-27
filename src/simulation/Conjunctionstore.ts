@@ -2,6 +2,8 @@
 
 import type { ConjunctionEvent } from '../models/conjunction';
 import type { ForecastConjunctionEvent } from './ConjunctionForecastWorker';
+import type { Satellite } from '../models/satellite';
+import { computeCollisionProbability } from '../core/physics/CollisionProbability';
 import {
     type UnifiedConjunctionEvent,
     buildPairKey,
@@ -23,11 +25,12 @@ import {
  * sees a single event whose status transitions over time rather than
  * duplicate cards appearing and disappearing.
  *
- * Status (Predicted/Active/Completed) is NEVER stored as a static flag
- * — it's re-derived from simulation time on every read via
- * getAll(currentSimTimestamp). This guarantees status can't drift out
- * of sync with the clock, regardless of how stale the underlying event
- * data is between updates.
+ * Status (Predicted/Active/Completed) and Pc (collision probability) are
+ * NEVER stored as static values — both are re-derived from simulation
+ * time (and, for Pc, current satellite state) on every read via
+ * getAll(currentSimTimestamp, satellites). This guarantees neither can
+ * drift out of sync with the clock or with catalog changes, regardless
+ * of how stale the underlying event data is between updates.
  */
 export class ConjunctionStore {
 
@@ -125,16 +128,38 @@ export class ConjunctionStore {
     }
 
     /**
-     * Returns all events with status freshly re-derived against the
-     * given simulation timestamp. This is the ONLY way status should
-     * ever be read — never trust a stored .status field directly,
-     * since time may have advanced since the event was last written.
+     * Returns all events with status AND Pc freshly re-derived against
+     * the given simulation timestamp and current satellite catalog.
+     * This is the ONLY way status or Pc should ever be read — never
+     * trust a stored .status or .pc field directly, since time may have
+     * advanced and satellite state may have changed since the event was
+     * last written.
+     *
+     * @param satellites Current live catalog — used to look up physical
+     *   properties (hard-body radius) for the Pc calculation. Pc comes
+     *   back undefined for a pair if either satellite is missing from
+     *   this list (e.g. a pruned synthetic object).
      */
-    public getAll(currentSimTimestamp: number): UnifiedConjunctionEvent[] {
-        return Array.from(this.events.values()).map((event) => ({
-            ...event,
-            status: deriveStatus(event.tcaTimestamp, currentSimTimestamp),
-        }));
+    public getAll(
+        currentSimTimestamp: number,
+        satellites: Satellite[]
+    ): UnifiedConjunctionEvent[] {
+        const satMap = new Map(satellites.map((s) => [s.id, s]));
+
+        return Array.from(this.events.values()).map((event) => {
+            const satA = satMap.get(event.satelliteAId);
+            const satB = satMap.get(event.satelliteBId);
+
+            const pc = satA && satB
+                ? computeCollisionProbability(event, satA, satB, currentSimTimestamp)
+                : undefined;
+
+            return {
+                ...event,
+                status: deriveStatus(event.tcaTimestamp, currentSimTimestamp),
+                pc,
+            };
+        });
     }
 
     /** Removes COMPLETED events older than the given retention window, to bound memory over long sessions. */
