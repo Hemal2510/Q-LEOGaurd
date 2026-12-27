@@ -7,13 +7,22 @@ import {
     EARTH_ROTATION_RATE,
 } from '../../../config/constants';
 
-const DENSITY_LAYERS = [
-    { altMin: 200, altMax: 300,  rho0: 2.789e-10, H: 37.105 },
-    { altMin: 300, altMax: 400,  rho0: 2.418e-11, H: 53.628 },
-    { altMin: 400, altMax: 500,  rho0: 3.725e-12, H: 58.515 },
-    { altMin: 500, altMax: 700,  rho0: 6.967e-13, H: 63.822 },
-    { altMin: 700, altMax: 1000, rho0: 3.614e-14, H: 88.667 },
+// Nominal geometric-altitude density anchors (kg/m^3), interpolated in log-density.
+const DENSITY_ANCHORS = [
+    [200, 2.789e-10], [250, 7.248e-11], [300, 2.418e-11], [350, 9.518e-12],
+    [400, 3.725e-12], [450, 1.585e-12], [500, 6.967e-13], [600, 1.454e-13],
+    [700, 3.614e-14], [800, 1.170e-14], [900, 5.245e-15], [1000, 3.019e-15],
 ] as const;
+
+export function nominalDensity(altitudeKm: number): number {
+    if (altitudeKm >= 1100) return 0;
+    const upper = DENSITY_ANCHORS.findIndex(([height]) => height > altitudeKm);
+    const i = upper < 0 ? DENSITY_ANCHORS.length - 2 : Math.max(0, upper - 1);
+    const [base, density] = DENSITY_ANCHORS[i];
+    const [next, nextDensity] = DENSITY_ANCHORS[i + 1];
+    const fraction = (Math.max(120, altitudeKm) - base) / (next - base);
+    return density * (nextDensity / density) ** fraction * Math.min(1, (1100 - altitudeKm) / 100);
+}
 
 export class AtmosphericDragForce implements ForceModel {
     readonly name = 'Atmospheric Drag';
@@ -28,6 +37,7 @@ export class AtmosphericDragForce implements ForceModel {
         const crossSectionArea = properties.crossSectionArea ?? 1.0;
 
         if (
+            ![mass, dragCoefficient, crossSectionArea].every(Number.isFinite) ||
             mass <= 0 ||
             dragCoefficient < 0 ||
             crossSectionArea < 0
@@ -38,23 +48,8 @@ export class AtmosphericDragForce implements ForceModel {
         const altitudeKm =
             (magnitude(state.position) - EARTH_RADIUS) / 1000;
 
-        if (altitudeKm < 200 || altitudeKm >= 1000) {
-            return [0, 0, 0];
-        }
-
-        const layer = DENSITY_LAYERS.find(
-            ({ altMin, altMax }) =>
-                altitudeKm >= altMin && altitudeKm < altMax
-        );
-
-        if (!layer) {
-            return [0, 0, 0];
-        }
-
-        const rho = layer.rho0 * Math.exp(
-            -(altitudeKm - layer.altMin) / layer.H
-        );
-
+        const rho = nominalDensity(altitudeKm);
+        if (rho === 0) return [0, 0, 0];
         const atmosphereVelocity: Vector3D = [
             -EARTH_ROTATION_RATE * state.position[1],
              EARTH_ROTATION_RATE * state.position[0],

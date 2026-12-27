@@ -2,7 +2,7 @@ import type { OrbitalState } from '../../../models/satellite';
 import type { Vector3D } from '../../math/vector';
 import { magnitude } from '../../math/vector';
 import type { ForceModel } from './ForceModel';
-import { EARTH_MU, EARTH_J2, EARTH_RADIUS } from '../../../config/constants';
+import { EARTH_MU, EARTH_J2, EARTH_EQUATORIAL_RADIUS } from '../../../config/constants';
 
 export class J2Force implements ForceModel {
     readonly name = 'J2 Oblateness Perturbation';
@@ -24,7 +24,7 @@ export class J2Force implements ForceModel {
 
         const rMag2 = rMag * rMag;
         const rMag4 = rMag2 * rMag2;
-        const reMag2 = EARTH_RADIUS * EARTH_RADIUS;
+        const reMag2 = EARTH_EQUATORIAL_RADIUS * EARTH_EQUATORIAL_RADIUS;
 
         const k = 1.5 * EARTH_J2 * EARTH_MU * reMag2 / rMag4;
 

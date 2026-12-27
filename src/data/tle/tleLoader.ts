@@ -176,14 +176,13 @@ function parseTLEText(raw: string): TLEEntry[] {
  * @param category Object category for visualization coloring
  * @returns Satellite model or null if propagation fails
  */
-function tleToSatellite(entry: TLEEntry, category: ObjectCategory): Satellite | null {
+function tleToSatellite(entry: TLEEntry, category: ObjectCategory, epoch: Date): Satellite | null {
     try {
         const satrec = twoline2satrec(entry.line1, entry.line2);
 
         if (satrec.error !== SatRecError.None) return null;
 
-        const now = new Date();
-        const pv = propagate(satrec, now);
+        const pv = propagate(satrec, epoch);
         if (!pv) return null;
 
         const { position: pos, velocity: vel } = pv;
@@ -197,7 +196,7 @@ function tleToSatellite(entry: TLEEntry, category: ObjectCategory): Satellite | 
             state: {
                 position: [pos.x * 1000, pos.y * 1000, pos.z * 1000], // km → m
                 velocity: [vel.x * 1000, vel.y * 1000, vel.z * 1000], // km/s → m/s
-                epoch:    0,
+                epoch:    epoch.getTime() / 1000,
             },
         };
     } catch {
@@ -219,6 +218,7 @@ export async function loadTLESatellites(
     onProgress?: (loaded: number, total: number) => void,
     signal?: AbortSignal
 ): Promise<Satellite[]> {
+    const epoch = new Date();
     const satellites: Satellite[] = [];
     const total = TLE_GROUPS.length;
 
@@ -231,7 +231,7 @@ export async function loadTLESatellites(
             const entries = parseTLEText(raw).slice(0, count);
 
             for (const entry of entries) {
-                const sat = tleToSatellite(entry, category);
+                const sat = tleToSatellite(entry, category, epoch);
                 if (sat) satellites.push(sat);
             }
 

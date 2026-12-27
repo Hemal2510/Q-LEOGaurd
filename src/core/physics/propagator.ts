@@ -1,6 +1,7 @@
 import type { OrbitalState, PhysicalProperties } from '../../models/satellite';
 import type { Vector3D } from '../math/vector';
-import { add, scale } from '../math/vector';
+import { add, scale, subtract } from '../math/vector';
+import { SIM_DEFAULT_CONFIG } from '../../config/simConfig';
 import type { ForceModel } from './forces/ForceModel';
 
 interface StateDerivatives {
@@ -101,4 +102,27 @@ export function propagateRK4(
         velocity: nextVelocity,
         epoch: t + dt
     };
+}
+/** Step-doubled RK4 with Richardson extrapolation on smooth arcs. */
+export function propagateOrbit(
+    state: OrbitalState, properties: PhysicalProperties, duration: number, forces: ForceModel[], maxStep = SIM_DEFAULT_CONFIG.maxTimeStep
+): OrbitalState {
+    if (!Number.isFinite(duration) || !Number.isFinite(maxStep) || maxStep <= 0) {
+        throw new RangeError('Invalid propagation interval or step');
+    }
+    if (duration === 0) return state;
+    const count = Math.ceil(Math.abs(duration) / maxStep);
+    const h = duration / count;
+    let current = state;
+    for (let i = 0; i < count; i++) {
+        const coarse = propagateRK4(current, properties, h, forces);
+        const half = propagateRK4(current, properties, h / 2, forces);
+        const fine = propagateRK4(half, properties, h / 2, forces);
+        current = {
+            position: add(fine.position, scale(subtract(fine.position, coarse.position), 1 / 15)),
+            velocity: add(fine.velocity, scale(subtract(fine.velocity, coarse.velocity), 1 / 15)),
+            epoch: state.epoch + (i + 1) * h,
+        };
+    }
+    return current;
 }

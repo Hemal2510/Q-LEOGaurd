@@ -2,7 +2,7 @@
  * Default simulation settings.
  */
 export const SIM_DEFAULT_CONFIG = {
-    maxTimeStep: 60,
+    maxTimeStep: 12,
     minTimeStep: 0.001,
     startPaused: false,
     defaultTimeScale: 60,

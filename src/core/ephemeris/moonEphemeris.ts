@@ -1,20 +1,26 @@
 import type { Vector3D } from '../math/vector';
+import { daysSinceJ2000, DEG, eclipticToEquatorial } from './sunEphemeris';
 
-const MOON_DISTANCE = 384_400_000; // meters
-const MOON_PERIOD = 27.321661 * 86400;
+/** Leading lunar ecliptic terms. Omits smaller periodic and planetary terms. */
+function computeMoonPosition(epoch: number): Vector3D {
+    const days = daysSinceJ2000(epoch);
+    const meanLongitude = (218.316 + 13.176396 * days) % 360;
+    const anomaly = ((134.963 + 13.064993 * days) % 360) * DEG;
+    const latitudeArgument = ((93.272 + 13.229350 * days) % 360) * DEG;
+    const longitude = (meanLongitude + 6.289 * Math.sin(anomaly)) * DEG;
+    const latitude = 5.128 * DEG * Math.sin(latitudeArgument);
+    const distance = 385_001_000 - 20_905_000 * Math.cos(anomaly);
+    const projected = distance * Math.cos(latitude);
+    return eclipticToEquatorial([projected * Math.cos(longitude), projected * Math.sin(longitude),
+        distance * Math.sin(latitude)], days);
+}
 
-/**
- * Returns Earth -> Moon position vector.
- * Simple circular analytical model.
- */
+const cache = new Map<number, Vector3D>();
 export function getMoonPosition(epoch: number): Vector3D {
-    const theta =
-        (2 * Math.PI * epoch) /
-        MOON_PERIOD;
-
-    return [
-        MOON_DISTANCE * Math.cos(theta),
-        MOON_DISTANCE * Math.sin(theta),
-        0,
-    ];
+    const cached = cache.get(epoch);
+    if (cached) return cached;
+    const result = computeMoonPosition(epoch);
+    if (cache.size >= 24) cache.delete(cache.keys().next().value!);
+    cache.set(epoch, result);
+    return result;
 }

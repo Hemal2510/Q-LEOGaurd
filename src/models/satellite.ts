@@ -15,12 +15,12 @@ export interface KeplerianElements {
 
 /**
  * State vector representing dynamic orbital telemetry.
- * Expressed in the Earth-Centered Inertial (ECI) coordinate frame.
+ * Earth-centered axes frozen at the catalog SGP4/TEME reference epoch.
  */
 export interface OrbitalState {
     position: Vector3D;           // Position vector [x, y, z] in meters
     velocity: Vector3D;           // Velocity vector [vx, vy, vz] in m/s
-    epoch: number;                // Simulation time in seconds (from a coordinate epoch)
+    epoch: number;                // Absolute Unix UTC seconds (frame axes stay fixed)
     elements?: KeplerianElements; // Optional calculated Keplerian elements
 }
 
