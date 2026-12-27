@@ -1,97 +1,78 @@
-// src/features/visualization/components/OrbitPaths.tsx
-
-import { useMemo, useState, useEffect } from 'react';
+﻿import { useMemo, useState, useEffect } from 'react';
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial } from 'three';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
-import { propagateRK4 } from '../../../core/physics/propagator';
+import { propagateOrbit } from '../../../core/physics/propagator';
 import { SIM_DEFAULT_CONFIG } from '../../../config/simConfig';
+import { EARTH_MU, EARTH_RADIUS } from '../../../config/constants';
+import { magnitude, magnitudeSq } from '../../../core/math/vector';
 
 const ORBIT_POINTS = 256;
-const EARTH_MU = 3.986004418e14; // m³/s²
+const FRAME_BUDGET_MS = 4;
 
-/**
- * OrbitPaths — renders one full orbital period as a line loop per satellite.
- * Recomputed only when the catalog itself changes (engine.getCatalogVersion()),
- * NOT on satellite selection — selection is a color-only change, handled
- * separately below without touching geometry.
- */
 export function OrbitPaths() {
     const engine = SimulationEngine.getInstance();
-    const scale = SIM_DEFAULT_CONFIG.distanceScale;
+    const [snapshot, setSnapshot] = useState(() => engine.getState());
+    useEffect(() => engine.subscribe(setSnapshot), [engine]);
 
-    const [, forceRender] = useState(0);
+    const revision = engine.getCatalogVersion();
+    const refreshBucket = Math.floor(snapshot.epoch / 3600);
+    const paths = useMemo(() => engine.getSatellites().map((satellite) => ({
+        satellite,
+        line: new Line(new BufferGeometry(), new LineBasicMaterial({ transparent: true, depthWrite: false })),
+    // Geometry is tied to the external catalog/config revision and simulation-hour refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    })), [engine, revision, refreshBucket]);
 
     useEffect(() => {
-        const unsub = engine.subscribe(() => forceRender(v => v + 1));
-        return unsub;
-    }, [engine]);
-
-    const catalogVersion = engine.getCatalogVersion();
-    const paths = useMemo(() => {
-        return engine.getSatellites().map((sat) => {
-            // Vis-viva circular approximation: T = 2π√(a³/μ), a ≈ |r|
-            const r = Math.sqrt(
-                sat.state.position[0] ** 2 +
-                sat.state.position[1] ** 2 +
-                sat.state.position[2] ** 2
-            );
-            const period = 2 * Math.PI * Math.sqrt((r ** 3) / EARTH_MU);
-            const dt = period / ORBIT_POINTS;
-
-            const points: number[] = [];
-            let state = { ...sat.state };
-
-            for (let i = 0; i < ORBIT_POINTS; i++) {
-                points.push(
-                    state.position[0] * scale,
-                    state.position[1] * scale,
-                    state.position[2] * scale
-                );
-                state = propagateRK4(
-                    state,
-                    sat.properties ?? SIM_DEFAULT_CONFIG.defaultProperties,
-                    dt,
-                    engine.getForceModels()
-                );
+        const forces = engine.getForceModels();
+        function* points() {
+            for (const { satellite, line } of paths) {
+                let state = satellite.state;
+                const inverseA = 2 / magnitude(state.position) - magnitudeSq(state.velocity) / EARTH_MU;
+                const period = inverseA > 0 ? 2 * Math.PI / Math.sqrt(EARTH_MU * inverseA ** 3) : 5400;
+                const duration = Math.min(period, 86400);
+                const dt = duration / (ORBIT_POINTS - 1);
+                const vertices: number[] = [];
+                for (let i = 0; i < ORBIT_POINTS; i++) {
+                    if (magnitude(state.position) < EARTH_RADIUS || !state.position.every(Number.isFinite)) break;
+                    vertices.push(...state.position.map((coordinate) => coordinate * SIM_DEFAULT_CONFIG.distanceScale));
+                    if (i < ORBIT_POINTS - 1) {
+                        state = propagateOrbit(state, satellite.properties ?? SIM_DEFAULT_CONFIG.defaultProperties, dt, forces);
+                    }
+                    yield;
+                }
+                line.geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+                line.geometry.computeBoundingSphere();
             }
+        }
+        const iterator = points();
+        let frame: number;
+        const next = () => {
+            const deadline = performance.now() + FRAME_BUDGET_MS;
+            do {
+                if (iterator.next().done) return;
+            } while (performance.now() < deadline);
+            frame = requestAnimationFrame(next);
+        };
+        frame = requestAnimationFrame(next);
+        return () => {
+            cancelAnimationFrame(frame);
+            for (const { line } of paths) {
+                line.geometry.dispose();
+                line.material.dispose();
+            }
+        };
+    }, [engine, paths]);
 
-            const geometry = new BufferGeometry();
-            geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
-
-            const material = new LineBasicMaterial({ transparent: true, depthWrite: false });
-            return { id: sat.id, line: new Line(geometry, material) };
-        });
-        // The engine mutates its catalog outside React and exposes a revision for invalidation.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [engine, scale, catalogVersion]);
-
-    useEffect(() => () => {
-        paths.forEach(({ line }) => {
-            line.geometry.dispose();
-            line.material.dispose();
-        });
-    }, [paths]);
-
-    // Computed once per render, not once per path — O(n), not O(n²)
-    const conjunctionIds = new Set(
-        engine.getState().activeConjunctions.flatMap(c => [c.satelliteAId, c.satelliteBId])
-    );
-    const selectedId = engine.getSelectedSatelliteId();
-
+    const marked = new Set(snapshot.activeConjunctions.flatMap((event) => [event.satelliteAId, event.satelliteBId]));
     return (
         <group>
-            {paths.map((path) => {
-                const isConjunction = conjunctionIds.has(path.id);
-                const isSelected = path.id === selectedId;
-
-                return (
-                    <primitive
-                        key={path.id}
-                        object={path.line}
-                        material-color={isSelected ? '#fbbf24' : isConjunction ? '#ff3333' : '#378add'}
-                        material-opacity={isConjunction || isSelected ? 1.0 : 0.15}
-                    />
-                );
+            {paths.map(({ satellite, line }) => {
+                const selected = satellite.id === snapshot.selectedSatelliteId;
+                const conjunction = marked.has(satellite.id);
+                return <primitive key={satellite.id} object={line}
+                    material-color={selected ? '#fbbf24' : conjunction ? '#ff3333' : '#378add'}
+                    material-opacity={selected || conjunction ? 1 : 0.15} />;
             })}
         </group>
     );

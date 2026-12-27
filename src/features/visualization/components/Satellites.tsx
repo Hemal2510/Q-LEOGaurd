@@ -59,9 +59,9 @@ function riskToColor(risk: number, pulseFactor: number = 1): [number, number, nu
  * conjunction events. A satellite involved in multiple simultaneous
  * conjunctions is colored by its worst one.
  */
-function getConjunctionRiskMap(engine: SimulationEngine): Map<string, number> {
+function getConjunctionRiskMap(events: ReturnType<SimulationEngine['getState']>['activeConjunctions']): Map<string, number> {
     const map = new Map<string, number>();
-    for (const c of engine.getState().activeConjunctions) {
+    for (const c of events) {
         map.set(c.satelliteAId, Math.max(map.get(c.satelliteAId) ?? 0, c.riskScore));
         map.set(c.satelliteBId, Math.max(map.get(c.satelliteBId) ?? 0, c.riskScore));
     }
@@ -85,12 +85,14 @@ export function Satellites() {
     const engine   = SimulationEngine.getInstance();
     const scale    = SIM_DEFAULT_CONFIG.distanceScale;
 
-    const [, forceRender] = useState(0);
+    const [snapshot, setSnapshot] = useState(() => engine.getState());
 
     useEffect(() => {
-        const unsub = engine.subscribe(() => forceRender(v => v + 1));
+        const unsub = engine.subscribe(setSnapshot);
         return unsub;
     }, [engine]);
+
+    const riskMap = getConjunctionRiskMap(snapshot.activeConjunctions);
 
     useFrame(() => {
         if (!groupRef.current) return;
@@ -109,7 +111,7 @@ export function Satellites() {
         }
 
         const selectedId = engine.getSelectedSatelliteId();
-        const riskMap = getConjunctionRiskMap(engine);
+
 
         for (let i = 0; i < children.length; i++) {
             const mesh = children[i] as Mesh;
@@ -148,7 +150,7 @@ export function Satellites() {
 
     const satellites = engine.getSatellites();
     const selectedId = engine.getSelectedSatelliteId();
-    const riskMap = getConjunctionRiskMap(engine);
+
 
     return (
         <group ref={groupRef}>

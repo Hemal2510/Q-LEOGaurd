@@ -1,4 +1,6 @@
 import type { SimulationState } from '../../../simulation/SimulationState';
+import { severity } from '../../../config/conjunctionConfig';
+import { SimulationEngine } from '../../../simulation/SimulationEngine';
 import type { ConjunctionStatus } from '../../../models/conjunctionLifecycle';
 
 
@@ -20,6 +22,8 @@ interface ConjunctionDrawerProps {
 function formatCollisionTime(tcaTimestamp: number): string {
     const date = new Date(tcaTimestamp * 1000);
     return date.toLocaleString(undefined, {
+        timeZone: 'UTC',
+        second: '2-digit',
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -43,6 +47,9 @@ export function ConjunctionDrawer({
     // NOTE: now reads from the unified store output, not activeConjunctions.
     // activeConjunctions is still populated on SimulationState for backward
     // compatibility elsewhere, but this drawer is the unified lifecycle view.
+    const engine = SimulationEngine.getInstance();
+    const { forecast, forecastSettings } = simState;
+    const names = new Map(simState.satellites.map((satellite) => [satellite.id, satellite.name]));
     const sortedEvents = [...simState.unifiedConjunctions]
         .sort((a, b) => a.missDistanceMeters - b.missDistanceMeters);
 
@@ -122,6 +129,39 @@ export function ConjunctionDrawer({
                     padding: '12px',
                 }}
             >
+                <div style={{ fontSize: 12, color: '#a8d8f0', marginBottom: 12 }}>
+                    <div role="status">Forecast {forecast.state} ({Math.round(forecast.progress * 100)}%)</div>
+                    {forecast.message && <div>{forecast.message}</div>}
+                    {forecast.start !== undefined && forecast.end !== undefined && (
+                        <div>{formatCollisionTime(forecast.start)} to {formatCollisionTime(forecast.end)} UTC</div>
+                    )}
+                    <div>Horizon: {forecastSettings.horizonSeconds / 3600} h, cadence: {forecastSettings.stepSeconds} s, screen: {forecastSettings.distanceMeters} m</div>
+                    {(forecast.rejected?.length || simState.rejectedCatalogIds.length) ? (
+                        <div>Rejected objects: {[...new Set([...simState.rejectedCatalogIds, ...(forecast.rejected ?? [])])].join(', ')}</div>
+                    ) : null}
+                    <form key={JSON.stringify(forecastSettings)} onSubmit={(event) => {
+                        event.preventDefault();
+                        const values = new FormData(event.currentTarget);
+                        engine.setForecastSettings({
+                            horizonSeconds: Number(values.get('hours')) * 3600,
+                            stepSeconds: Number(values.get('cadence')),
+                            distanceMeters: Number(values.get('distance')),
+                            useAssumedCovariance: values.has('covariance'),
+                        });
+                    }}>
+                        <label>Hours <input name="hours" type="number" min="0.01" max="168" step="any"
+                            defaultValue={forecastSettings.horizonSeconds / 3600} required /></label>
+                        <label>Step (s) <input name="cadence" type="number" min="1" max="60" step="any"
+                            defaultValue={forecastSettings.stepSeconds} required /></label>
+                        <label>Distance (m) <input name="distance" type="number" min="1" max="100000" step="any"
+                            defaultValue={forecastSettings.distanceMeters} required /></label>
+                        <label><input name="covariance" type="checkbox" defaultChecked={forecastSettings.useAssumedCovariance} />
+                            Assume synthetic covariance</label>
+                        <div><button type="submit">Run forecast</button>
+                            {forecast.state === 'running' && <button type="button" onClick={() => engine.cancelForecast()}>Cancel forecast</button>}
+                        </div>
+                    </form>
+                </div>
                 {sortedEvents.length === 0 ? (
                     <div
                         style={{
@@ -134,17 +174,11 @@ export function ConjunctionDrawer({
                     </div>
                 ) : (
                     sortedEvents.map((event) => {
-                        const satA = simState.satellites.find(
-                            (sat) => sat.id === event.satelliteAId
-                        );
-                        const satB = simState.satellites.find(
-                            (sat) => sat.id === event.satelliteBId
-                        );
                         const statusStyle = STATUS_STYLES[event.status];
 
                         return (
                             <div
-                                key={event.pairKey}
+                                key={event.id}
                                 style={{
                                     marginBottom: 10,
                                     padding: 12,
@@ -179,7 +213,7 @@ export function ConjunctionDrawer({
                                         fontFamily: 'monospace',
                                     }}
                                 >
-                                    {satA?.name ?? event.satelliteAId}
+                                    {names.get(event.satelliteAId) ?? event.satelliteAId}
                                 </div>
                                 <div style={{ fontSize: 10, color: '#64748b' }}>
                                     A: {event.satelliteAId}
@@ -197,7 +231,7 @@ export function ConjunctionDrawer({
                                         fontFamily: 'monospace',
                                     }}
                                 >
-                                    {satB?.name ?? event.satelliteBId}
+                                    {names.get(event.satelliteBId) ?? event.satelliteBId}
                                 </div>
                                 <div style={{ fontSize: 10, color: '#64748b' }}>
                                     B: {event.satelliteBId}
@@ -215,7 +249,11 @@ export function ConjunctionDrawer({
                                         fontFamily: 'monospace',
                                     }}
                                 >
-                                    <div>Collision: {formatCollisionTime(event.tcaTimestamp)}</div>
+                                    <button type="button" aria-pressed={simState.selectedConjunctionId === event.id}
+                                        onClick={() => engine.selectConjunction(event.id)}>Highlight pair</button>
+                                    <div>TCA: {formatCollisionTime(event.tcaTimestamp)} UTC{event.boundary ? ' (window boundary)' : ''}</div>
+                                    <div>Relative speed: {event.relativeVelocityMps.toFixed(1)} m/s</div>
+                                    <div>Severity: {severity(event.missDistanceMeters)}</div>
                                     <div style={{ color: statusStyle.color, marginTop: 2, fontWeight: 600 }}>
                                         Miss Distance: {(event.missDistanceMeters / 1000).toFixed(2)} km
                                     </div>
@@ -223,13 +261,13 @@ export function ConjunctionDrawer({
                                         <div
                                             style={{
                                                 marginTop: 2,
-                                                color: event.pc > 1e-4 ? '#f87171' : '#94a3b8',
-                                                fontWeight: event.pc > 1e-4 ? 600 : 400,
+                                                color: '#94a3b8',
                                             }}
                                         >
-                                            Pc: {event.pc.toExponential(2)}
+                                            Modeled Pc: {event.pc.toExponential(2)}
                                         </div>
                                     )}
+                                    <div>{event.pcProvenance}</div>
                                 </div>
                             </div>
                         );

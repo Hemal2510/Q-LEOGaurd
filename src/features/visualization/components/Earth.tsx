@@ -7,16 +7,12 @@ import dayTextureUrl from '../../../assets/textures/earth_daymap.jpg';
 import nightTextureUrl from '../../../assets/textures/earth_nightmap.jpg';
 import { TextureLoader } from 'three';
 import { SimulationEngine } from '../../../simulation/SimulationEngine';
-import { EARTH_RADIUS, EARTH_ROTATION_RATE } from '../../../config/constants';
+import { EARTH_RADIUS } from '../../../config/constants';
+import { DEG, daysSinceJ2000, getSunPosition } from '../../../core/ephemeris/sunEphemeris';
 import { SIM_DEFAULT_CONFIG } from '../../../config/simConfig';
 
 const SCALED_RADIUS = EARTH_RADIUS * SIM_DEFAULT_CONFIG.distanceScale;
 
-/**
- * Sun direction in world space — fixed, Earth rotates under it.
- * Units: normalized direction vector
- */
-const SUN_DIRECTION = new THREE.Vector3(5, 3, 5).normalize();
 
 const dayNightVertexShader = `
   varying vec2 vUv;
@@ -24,8 +20,6 @@ const dayNightVertexShader = `
 
   void main() {
     vUv = uv;
-    // World-space normal — correct because we counter-rotate
-    // the sun direction in the uniform each frame instead
     vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
@@ -67,7 +61,7 @@ const atmosphereVertexShader = `
 const atmosphereFragmentShader = `
   varying vec3 vNormal;
   void main() {
-    float intensity = pow(0.65 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.8);
+    float intensity = pow(max(0.0, 0.65 - dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.8);
     gl_FragColor = vec4(0.1, 0.5, 1.0, 1.0) * intensity * 1.2;
   }
 `;
@@ -99,17 +93,13 @@ export function Earth() {
     useFrame(() => {
         if (!earthRef.current) return;
 
-        const rotation = engine.getEpoch() * EARTH_ROTATION_RATE;
-
-        // Rotate Earth mesh
-        earthRef.current.rotation.y = rotation;
-
-        // Counter-rotate sun direction by Earth's rotation
-        // This keeps the sun fixed in world space correctly
-        const counterRotated = SUN_DIRECTION.clone().applyEuler(
-            new THREE.Euler(0, -rotation, 0)
-        );
-        uniforms.sunWorld.value.copy(counterRotated);
+        const epoch = engine.getSimulationTimestamp();
+        const days = daysSinceJ2000(epoch);
+        const centuries = days / 36525;
+        const gmst = (280.46061837 + 360.98564736629 * days
+            + 0.000387933 * centuries ** 2 - centuries ** 3 / 38710000) % 360;
+        earthRef.current.rotation.set(Math.PI / 2, 0, gmst * DEG, 'ZXY');
+        uniforms.sunWorld.value.set(...getSunPosition(epoch)).normalize();
     });
 
     return (
