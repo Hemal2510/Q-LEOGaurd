@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from .formulation import formulate
-from .instance import parse_instance, read_json
+from .instance import parse_instance, parse_json, read_json
 from .interchange import artifact, dumps, reconstruct
 from .validation import validate
 
@@ -42,9 +42,10 @@ def main():
     parser.add_argument("--auxiliary-limit", type=int, default=10_000)
     args = parser.parse_args()
     try:
-        fleet = parse_instance(read_json(args.instance))
+        source = args.instance.read_text(encoding="utf-8")
+        fleet = parse_instance(parse_json(source))
         model = formulate(fleet, tuple_limit=args.tuple_limit, auxiliary_limit=args.auxiliary_limit)
-        document = artifact(model, args.instance.stem, sha256(args.instance.read_bytes()).hexdigest())
+        document = artifact(model, args.instance.stem, sha256(source.encode("utf-8")).hexdigest())
         serialized = json.loads(dumps(document))
         matrix = reconstruct(serialized) if model.status != "infeasible" else None
         if args.command == "generate":

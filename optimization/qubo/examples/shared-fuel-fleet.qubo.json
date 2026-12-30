@@ -4,7 +4,8 @@
   "instance_id": "example-shared-fuel-fleet",
   "source": {
     "baseline_commit": "912a2384675d3c0ba8df8c3586b9123d230d3045",
-    "sha256": "413b15394ba2a1572a7bf725433309f739bd25148efe3ffc40224c7b1316a555",
+    "sha256": "17c48828153f57613d2ca1d0f44a8705b6bf3d541243f27eeb6d7ef360b6143b",
+    "sha256_basis": "UTF-8 source text with LF line endings",
     "schema": "q-leoguard.finite-fleet",
     "schema_version": 2
   },

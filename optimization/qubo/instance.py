@@ -34,9 +34,13 @@ def _invalid_constant(value):
     raise ValueError(f"Nonfinite JSON number: {value}")
 
 
+def parse_json(source):
+    return json.loads(source, parse_float=Decimal, parse_constant=_invalid_constant,
+                      object_pairs_hook=_unique_object)
+
+
 def read_json(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal,
-                      parse_constant=_invalid_constant, object_pairs_hook=_unique_object)
+    return parse_json(Path(path).read_text(encoding="utf-8"))
 
 
 def number(value):

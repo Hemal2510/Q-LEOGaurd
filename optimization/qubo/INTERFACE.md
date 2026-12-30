@@ -4,7 +4,7 @@ The input is a frozen `q-leoguard.finite-fleet` export (version 1 or 2), with lo
 
 | Field | Contract |
 |---|---|
-| `instance_id`, `source` | Input file stem, source schema version, SHA-256 of the input bytes, and frozen evaluator commit. The commit identifies the model contract, while the digest identifies this input. |
+| `instance_id`, `source` | Input file stem, source schema version, SHA-256 of the UTF-8 source text with LF line endings, and frozen evaluator commit. Normalizing line endings gives the same digest across Git checkouts. |
 | `status` | `feasible` means a feasible assignment was certified. `infeasible` means the finite classical problem is certified infeasible. `uncertified` means the compiler used a global score bound and did not exhaust the classical product. A certified infeasible artifact has no matrix or Hamiltonian. |
 | `variable_order`, `one_hot_groups` | Contiguous zero-based bit indices. Plan bits follow spacecraft order and ascending retained candidate ID. Each entry identifies the spacecraft, original candidate ID, and whether it is a no-burn plan. Product auxiliaries follow plan bits and identify their two earlier input bits. |
 | `matrix` | Dimensions, constant offset, and sparse triples `[i,j,coefficient]` with `i<=j`. Add each triple once as `coefficient * x[i] * x[j]`. Missing entries are zero. `contributions` records signed contributions before aggregation, including entries canceled to zero. |

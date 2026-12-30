@@ -4,7 +4,8 @@
   "instance_id": "example-finite-fleet",
   "source": {
     "baseline_commit": "912a2384675d3c0ba8df8c3586b9123d230d3045",
-    "sha256": "51ff0f4da30bc1e056df36b906a6ab091f2cca93601343ecbd2d238991dd555f",
+    "sha256": "2d12eadb2f4802e1a7119b3b57cbaec5da05405cbed243dd109857c371b66301",
+    "sha256_basis": "UTF-8 source text with LF line endings",
     "schema": "q-leoguard.finite-fleet",
     "schema_version": 2
   },

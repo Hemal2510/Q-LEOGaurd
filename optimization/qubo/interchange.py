@@ -79,6 +79,7 @@ def artifact(model, instance_id, source_digest):
         "schema_version": 1,
         "instance_id": instance_id,
         "source": {"baseline_commit": BASELINE_COMMIT, "sha256": source_digest,
+                   "sha256_basis": "UTF-8 source text with LF line endings",
                    "schema": "q-leoguard.finite-fleet", "schema_version": fleet.schema_version},
         "status": model.status,
         "variable_order": [
