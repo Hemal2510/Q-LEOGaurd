@@ -1,0 +1,454 @@
+{
+  "schema": "q-leoguard.qubo",
+  "schema_version": 1,
+  "instance_id": "example-finite-fleet",
+  "source": {
+    "baseline_commit": "912a2384675d3c0ba8df8c3586b9123d230d3045",
+    "sha256": "51ff0f4da30bc1e056df36b906a6ab091f2cca93601343ecbd2d238991dd555f",
+    "schema": "q-leoguard.finite-fleet",
+    "schema_version": 2
+  },
+  "status": "feasible",
+  "variable_order": [
+    {
+      "index": 0,
+      "kind": "plan",
+      "spacecraft": "SC-1",
+      "candidate_id": 1,
+      "no_burn": false,
+      "local_score": "5792499582365939/25000000000000000",
+      "fuel_kg": "4633999665892361/20000000000000000"
+    },
+    {
+      "index": 1,
+      "kind": "plan",
+      "spacecraft": "SC-1",
+      "candidate_id": 2,
+      "no_burn": false,
+      "local_score": "11586341597848099/100000000000000000",
+      "fuel_kg": "1448292699731013/12500000000000000"
+    },
+    {
+      "index": 2,
+      "kind": "plan",
+      "spacecraft": "SC-1",
+      "candidate_id": 3,
+      "no_burn": false,
+      "local_score": "5792499582365939/25000000000000000",
+      "fuel_kg": "579249958236403/2500000000000000"
+    },
+    {
+      "index": 3,
+      "kind": "plan",
+      "spacecraft": "SC-2",
+      "candidate_id": 1,
+      "no_burn": false,
+      "local_score": "5792499582365939/25000000000000000",
+      "fuel_kg": "4633999665892361/20000000000000000"
+    },
+    {
+      "index": 4,
+      "kind": "plan",
+      "spacecraft": "SC-2",
+      "candidate_id": 2,
+      "no_burn": false,
+      "local_score": "11586341597848099/100000000000000000",
+      "fuel_kg": "1448292699731013/12500000000000000"
+    },
+    {
+      "index": 5,
+      "kind": "plan",
+      "spacecraft": "SC-2",
+      "candidate_id": 3,
+      "no_burn": false,
+      "local_score": "5792499582365939/25000000000000000",
+      "fuel_kg": "579249958236403/2500000000000000"
+    }
+  ],
+  "one_hot_groups": [
+    {
+      "spacecraft": "SC-1",
+      "variables": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "spacecraft": "SC-2",
+      "variables": [
+        3,
+        4,
+        5
+      ]
+    }
+  ],
+  "endianness": {
+    "assignment": "ascending variable index",
+    "qiskit_count_string": "variable 0 at rightmost position"
+  },
+  "energy_scale": "1",
+  "precision": {
+    "encoding": "exact rational strings",
+    "serialization_error_bound": "0",
+    "binary64_qubo": {
+      "supported": true,
+      "coefficient_cast_energy_error_bound": "49594886446641/879609302220800000000000000000",
+      "preserves_certified_invalid_gap_on_cast": true,
+      "includes_evaluation_roundoff": false
+    },
+    "binary64_ising": {
+      "supported": true,
+      "coefficient_cast_energy_error_bound": "2575660437249/27487790694400000000000000000",
+      "preserves_certified_invalid_gap_on_cast": true,
+      "includes_evaluation_roundoff": false
+    }
+  },
+  "matrix": {
+    "convention": "upper_triangular_once",
+    "dimensions": [
+      6,
+      6
+    ],
+    "offset": "11922340134453228987/25600000000000000000",
+    "entries": [
+      [
+        0,
+        0,
+        "-11860197953557183/10240000000000000000"
+      ],
+      [
+        0,
+        1,
+        "11922340134453228987/25600000000000000000"
+      ],
+      [
+        0,
+        2,
+        "11922340134453228987/25600000000000000000"
+      ],
+      [
+        1,
+        1,
+        "-5990133236355002299/51200000000000000000"
+      ],
+      [
+        1,
+        2,
+        "11922340134453228987/25600000000000000000"
+      ],
+      [
+        2,
+        2,
+        "-11860197953557183/10240000000000000000"
+      ],
+      [
+        3,
+        3,
+        "-11860197953557183/10240000000000000000"
+      ],
+      [
+        3,
+        4,
+        "11922340134453228987/25600000000000000000"
+      ],
+      [
+        3,
+        5,
+        "11922340134453228987/25600000000000000000"
+      ],
+      [
+        4,
+        4,
+        "-5990133236355002299/51200000000000000000"
+      ],
+      [
+        4,
+        5,
+        "11922340134453228987/25600000000000000000"
+      ],
+      [
+        5,
+        5,
+        "-11860197953557183/10240000000000000000"
+      ]
+    ],
+    "contributions": [
+      [
+        0,
+        0,
+        {
+          "local_objective": "5792499582365939/25000000000000000",
+          "one_hot": "-11922340134453228987/51200000000000000000"
+        }
+      ],
+      [
+        0,
+        1,
+        {
+          "one_hot": "11922340134453228987/25600000000000000000"
+        }
+      ],
+      [
+        0,
+        2,
+        {
+          "one_hot": "11922340134453228987/25600000000000000000"
+        }
+      ],
+      [
+        1,
+        1,
+        {
+          "local_objective": "11586341597848099/100000000000000000",
+          "one_hot": "-11922340134453228987/51200000000000000000"
+        }
+      ],
+      [
+        1,
+        2,
+        {
+          "one_hot": "11922340134453228987/25600000000000000000"
+        }
+      ],
+      [
+        2,
+        2,
+        {
+          "local_objective": "5792499582365939/25000000000000000",
+          "one_hot": "-11922340134453228987/51200000000000000000"
+        }
+      ],
+      [
+        3,
+        3,
+        {
+          "local_objective": "5792499582365939/25000000000000000",
+          "one_hot": "-11922340134453228987/51200000000000000000"
+        }
+      ],
+      [
+        3,
+        4,
+        {
+          "one_hot": "11922340134453228987/25600000000000000000"
+        }
+      ],
+      [
+        3,
+        5,
+        {
+          "one_hot": "11922340134453228987/25600000000000000000"
+        }
+      ],
+      [
+        4,
+        4,
+        {
+          "local_objective": "11586341597848099/100000000000000000",
+          "one_hot": "-11922340134453228987/51200000000000000000"
+        }
+      ],
+      [
+        4,
+        5,
+        {
+          "one_hot": "11922340134453228987/25600000000000000000"
+        }
+      ],
+      [
+        5,
+        5,
+        {
+          "local_objective": "5792499582365939/25000000000000000",
+          "one_hot": "-11922340134453228987/51200000000000000000"
+        }
+      ]
+    ]
+  },
+  "ising": {
+    "offset": "26751482728187785403/25600000000000000000",
+    "z": [
+      "-23785379279138672059/102400000000000000000",
+      "-714181881302058227/4096000000000000000",
+      "-23785379279138672059/102400000000000000000",
+      "-23785379279138672059/102400000000000000000",
+      "-714181881302058227/4096000000000000000",
+      "-23785379279138672059/102400000000000000000"
+    ],
+    "zz": [
+      [
+        0,
+        1,
+        "11922340134453228987/102400000000000000000"
+      ],
+      [
+        0,
+        2,
+        "11922340134453228987/102400000000000000000"
+      ],
+      [
+        1,
+        2,
+        "11922340134453228987/102400000000000000000"
+      ],
+      [
+        3,
+        4,
+        "11922340134453228987/102400000000000000000"
+      ],
+      [
+        3,
+        5,
+        "11922340134453228987/102400000000000000000"
+      ],
+      [
+        4,
+        5,
+        "11922340134453228987/102400000000000000000"
+      ]
+    ]
+  },
+  "objective_configuration": {
+    "weights": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "scales": [
+      1000,
+      1,
+      1,
+      3600,
+      1,
+      1000,
+      3600,
+      1,
+      1,
+      3600,
+      1
+    ],
+    "orbit_scales": [
+      1000,
+      "0.001",
+      "0.001",
+      "0.001",
+      "0.001",
+      "0.01"
+    ],
+    "turn_scale_rad": "3.141592653589793",
+    "lead_cap_s": 86400
+  },
+  "comparison": {
+    "objective": "exact sum of JSON decimal coefficients",
+    "objective_ties": "exact equality",
+    "fuel": "CPython 3.12 binary64 compensated sum in spacecraft order, reject if greater",
+    "fuel_limit_kg": null,
+    "incompatible_pairs": [],
+    "forbidden_fuel_tuples": []
+  },
+  "penalty_certificate": {
+    "certification": "exhaustive",
+    "classical_tuples": 9,
+    "lower": "0",
+    "upper": "57926338256775611/50000000000000000",
+    "target": "11586341597848099/50000000000000000",
+    "penalty": "11922340134453228987/51200000000000000000",
+    "minimum_nonzero_violation": 1,
+    "strict_margin": "57926338256775611/51200000000000000000",
+    "auxiliary_consistency_penalty": null,
+    "maximum_fuel_saving_per_chain": null
+  },
+  "reference": {
+    "frozen_executable": {
+      "status": "feasible_maneuver",
+      "method": "branch_and_bound",
+      "lower_bound": "0.23172683195696198",
+      "solutions": [
+        {
+          "candidate_ids": [
+            2,
+            2
+          ],
+          "cost": "0.23172683195696198"
+        },
+        {
+          "candidate_ids": [
+            1,
+            2
+          ],
+          "cost": "0.3475633992731185"
+        },
+        {
+          "candidate_ids": [
+            2,
+            1
+          ],
+          "cost": "0.3475633992731185"
+        }
+      ]
+    },
+    "mathematical_optimum": "11586341597848099/50000000000000000",
+    "optimal_assignments": [
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  "resources": {
+    "decision_bits": 6,
+    "auxiliary_bits": 0,
+    "raw_candidate_counts": [
+      4,
+      4
+    ],
+    "retained_candidate_counts": [
+      3,
+      3
+    ],
+    "nonzero_linear": 6,
+    "nonzero_quadratic": 6,
+    "upper_triangle_density": "4/7",
+    "interaction_edges": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    "min_nonzero_magnitude": "11860197953557183/10240000000000000000",
+    "max_magnitude": "11922340134453228987/25600000000000000000",
+    "dynamic_range": "23844680268906457974/59300989767785915",
+    "penalty_to_largest_objective": "11922340134453228987/11863039144685443072",
+    "logical_z": 6,
+    "logical_zz": 6
+  }
+}
