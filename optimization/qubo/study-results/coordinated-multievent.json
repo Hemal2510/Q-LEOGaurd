@@ -1,0 +1,155 @@
+{
+  "reductions": [
+    [
+      "SC-2",
+      0,
+      "no pair support"
+    ]
+  ],
+  "raw_counts": [
+    4,
+    2
+  ],
+  "retained_counts": [
+    1,
+    1
+  ],
+  "status": "resolved",
+  "components": [],
+  "certificate": {
+    "hard": "17120746769239979/5000000000000000",
+    "consistency": "1",
+    "validity": "1",
+    "lower": "-12120746769239979/5000000000000000",
+    "upper": "-12120746769239979/5000000000000000"
+  },
+  "forbidden": [],
+  "preservation": "all feasible assignments",
+  "selection": {
+    "winner": "onehot",
+    "criteria": [
+      "bits",
+      "edges"
+    ],
+    "metrics": {
+      "onehot": {
+        "bits": 0,
+        "edges": 0,
+        "dynamic_range": "1"
+      },
+      "wall": {
+        "bits": 0,
+        "edges": 0,
+        "dynamic_range": "1"
+      },
+      "omitted": {
+        "bits": 0,
+        "edges": 0,
+        "dynamic_range": "1"
+      },
+      "mixed": {
+        "bits": 0,
+        "edges": 0,
+        "dynamic_range": "1"
+      }
+    }
+  },
+  "schema": "q-leoguard.architecture",
+  "schema_version": 1,
+  "source": {
+    "id": "example-coordinated-multievent",
+    "baseline": "912a2384675d3c0ba8df8c3586b9123d230d3045",
+    "sha256_utf8_lf": "52beea47198ca17138b58f1569d6189843c6b10dbb59df7dc134e9e57b52a1ae"
+  },
+  "energy_scale": 1,
+  "coefficient_format": "exact rational",
+  "objective_configuration": {
+    "weights": [
+      "0.0",
+      "0.38883888388838883",
+      "0.15121512151215122",
+      "0.0",
+      "0.07560756075607561",
+      "0.22682268226822683",
+      "0.06480648064806481",
+      "0.0",
+      "0.036003600360036005",
+      "0.05670567056705671",
+      "0.0"
+    ],
+    "scales": [
+      1000,
+      1,
+      1,
+      3600,
+      1,
+      1000,
+      3600,
+      1,
+      1,
+      3600,
+      1
+    ],
+    "orbit_scales": [
+      1000,
+      "0.001",
+      "0.001",
+      "0.001",
+      "0.001",
+      "0.01"
+    ],
+    "turn_scale_rad": "3.141592653589793",
+    "lead_cap_s": 86400
+  },
+  "endianness": "index zero is rightmost in standard single-register counts",
+  "groups": [
+    {
+      "spacecraft": "SC-1",
+      "encoding": "fixed",
+      "bits": [],
+      "plans": [
+        3
+      ]
+    },
+    {
+      "spacecraft": "SC-2",
+      "encoding": "fixed",
+      "bits": [],
+      "plans": [
+        1
+      ]
+    }
+  ],
+  "forbidden_fuel": [],
+  "auxiliaries": [],
+  "matrix": {
+    "dimensions": [
+      0,
+      0
+    ],
+    "offset": "-12120746769239979/5000000000000000",
+    "entries": []
+  },
+  "ising": {
+    "offset": "-12120746769239979/5000000000000000",
+    "z": [],
+    "zz": []
+  },
+  "component_bits": [],
+  "component_matrices": [],
+  "resources": {
+    "decision": 0,
+    "auxiliary": 0,
+    "total": 0,
+    "largest_component": 0,
+    "linear": 0,
+    "quadratic": 0,
+    "z": 0,
+    "zz": 0,
+    "density": 0,
+    "dynamic_range": 0,
+    "hard_to_objective": "17120746769239979/7859223171857812",
+    "qubo_cast_bound": "41090456669/343597383680000000000000000",
+    "ising_cast_bound": "41090456669/343597383680000000000000000"
+  }
+}
