@@ -183,14 +183,23 @@ def precision(fleet,name,compiled,known):
         values=[energy(bits,0,rounded) for bits in spins]
         minimum=min(values)
         decoded=[]
+        by_score={}
         for bits,value in zip(spins,values):
+            row=label(fleet,name,model,bits)
+            if row in known and consistent(name,model,bits):
+                by_score.setdefault(known[row],set()).add(value)
             if value==minimum:
-                row=label(fleet,name,model,bits)
                 decoded.append(row if row in known and consistent(name,model,bits) else None)
         valid=[known[row] for row in decoded if row is not None]
+        levels=[by_score[s] for s in sorted(by_score)]
+        invalid=[value for bits,value in zip(spins,values)
+                 if label(fleet,name,model,bits) not in known or not consistent(name,model,bits)]
         results.append(dict(width=width,step=step,optimal_set_preserved=set(decoded)==reference,
                             invalid_minimizers=decoded.count(None),minimizers=len(decoded),
-                            best_original_gap=min(valid)-optimum if valid else None))
+                            best_original_gap=min(valid)-optimum if valid else None,
+                            strict_order_preserved=all(max(a)<min(b) for a,b in zip(levels,levels[1:])),
+                            exact_ties_preserved=all(len(v)==1 for v in levels),
+                            invalid_gap=(min(invalid)-minimum)*step if invalid else None))
     return results
 
 
@@ -298,8 +307,8 @@ def main():
             row=dict(key=key,instance=identifier,variant=name,revision=revision,load_seconds=load_time,
                      spacecraft=len(fleet.groups),raw=sum(fleet.counts))
             try:
-                if name=="adaptive" and sum(map(len,fleet.groups))>60:
-                    raise ValueError("adaptive sweep limited to 60 retained candidates")
+                if name in ("ordered","adaptive") and sum(map(len,fleet.groups))>60:
+                    raise ValueError("ordering campaign limited to 60 retained candidates")
                 compiled=compile_case(fleet,name)
                 times=[]
                 for _ in range(args.repeats):

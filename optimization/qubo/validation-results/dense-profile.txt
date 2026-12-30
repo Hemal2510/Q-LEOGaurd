@@ -1,0 +1,54 @@
+BEFORE 9f95700
+wall 16x9 four timings: [4.205717199998617, 4.244128300000739, 3.6679884000041056, 4.177858800001559] median: 4.191788000000088
+         34833247 function calls (34806509 primitive calls) in 15.506 seconds
+
+   Ordered by: cumulative time
+   List reduced from 65 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.029    0.029   14.892   14.892 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\architecture.py:76(compile_fleet)
+     9640    0.067    0.000   14.108    0.001 {built-in method builtins.min}
+      240    0.001    0.000   14.069    0.059 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\architecture.py:66(gauge)
+    19680    0.064    0.000   13.994    0.001 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\architecture.py:73(<genexpr>)
+    19440    2.394    0.000   13.930    0.001 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\architecture.py:67(transform)
+  5270306    2.818    0.000   12.054    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:613(forward)
+  5103131    3.707    0.000    8.019    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:726(_sub)
+  5312102    2.838    0.000    3.828    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:317(_from_coprime_ints)
+  5457751    1.023    0.000    1.023    0.000 {built-in method __new__ of type object at 0x00007FFD8B0A58F0}
+  5439269    0.741    0.000    0.833    0.000 {built-in method builtins.isinstance}
+  5375381    0.687    0.000    0.687    0.000 {built-in method math.gcd}
+        1    0.004    0.004    0.642    0.642 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\architecture.py:149(build)
+        1    0.016    0.016    0.616    0.616 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\study.py:33(export)
+     6637    0.042    0.000    0.507    0.000 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\architecture.py:16(multiply)
+        7    0.023    0.003    0.331    0.047 {built-in method builtins.sum}
+        1    0.032    0.032    0.329    0.329 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\ising.py:6(to_ising)
+  1611658    0.327    0.000    0.327    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:971(__bool__)
+    30310    0.080    0.000    0.226    0.000 D:\Q-LEOGaurd\qubo-architecture-study\optimization\qubo\architecture.py:9(add)
+
+
+AFTER 9020e42
+wall 16x9 four timings: [0.3177951000034227, 0.3931522999992012, 0.4253926000019419, 0.40963380000175675] median: 0.401393050000479
+         3554783 function calls (3528045 primitive calls) in 2.032 seconds
+
+   Ordered by: cumulative time
+   List reduced from 67 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.030    0.030    1.438    1.438 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\architecture.py:98(compile_fleet)
+   278546    0.273    0.000    1.140    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:613(forward)
+        1    0.004    0.004    0.656    0.656 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\architecture.py:171(build)
+        1    0.016    0.016    0.596    0.596 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\study.py:33(export)
+      240    0.123    0.001    0.555    0.002 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\architecture.py:66(gauge)
+     6637    0.042    0.000    0.513    0.000 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\architecture.py:16(multiply)
+        7    0.030    0.004    0.424    0.061 {built-in method builtins.sum}
+   184529    0.173    0.000    0.278    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:186(__new__)
+   320342    0.197    0.000    0.268    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:317(_from_coprime_ints)
+        1    0.026    0.026    0.265    0.265 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\ising.py:6(to_ising)
+   486389    0.142    0.000    0.256    0.000 {built-in method builtins.isinstance}
+    30310    0.083    0.000    0.233    0.000 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\architecture.py:9(add)
+        2    0.000    0.000    0.228    0.114 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\study.py:59(cast_error)
+      240    0.035    0.000    0.204    0.001 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\architecture.py:67(transform)
+    76177    0.090    0.000    0.182    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:742(_mul)
+    91931    0.085    0.000    0.179    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:726(_sub)
+    14712    0.029    0.000    0.177    0.000 D:\Q-LEOGaurd\qubo-final-validation\optimization\qubo\study.py:61(<genexpr>)
+    81280    0.080    0.000    0.165    0.000 C:\Users\hemal\AppData\Local\Programs\Python\Python312\Lib\fractions.py:710(_add)

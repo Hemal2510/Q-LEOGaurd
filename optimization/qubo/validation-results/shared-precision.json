@@ -1,0 +1,182 @@
+{
+  "Q0": [
+    {
+      "width": 8,
+      "step": "7774275084045235611/2032000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "23322825252135706833/203200000000000000000"
+    },
+    {
+      "width": 12,
+      "step": "7774275084045235611/32752000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "3832717616434301156223/32752000000000000000000"
+    },
+    {
+      "width": 16,
+      "step": "7774275084045235611/524272000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "1096172786850378221151/9362000000000000000000"
+    },
+    {
+      "width": 24,
+      "step": "7774275084045235611/134217712000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "3142913962502051445694581/26843542400000000000000000"
+    },
+    {
+      "width": 32,
+      "step": "7774275084045235611/34359738352000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "4022930268490655136796079841/34359738352000000000000000000"
+    },
+    {
+      "width": 40,
+      "step": "7774275084045235611/8796093022192000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "4119480592260080231167624707/35184372088768000000000000000"
+    },
+    {
+      "width": 48,
+      "step": "7774275084045235611/2251799813685232000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": true,
+      "exact_ties_preserved": true,
+      "invalid_gap": "52729351580998995434702003370099/450359962737046400000000000000000"
+    },
+    {
+      "width": 53,
+      "step": "2591425028015078537/24019198012642640000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": true,
+      "exact_ties_preserved": true,
+      "invalid_gap": "2812232084319949014609134861483817/24019198012642640000000000000000000"
+    }
+  ],
+  "adaptive": [
+    {
+      "width": 8,
+      "step": "3480199899770433063/127000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "31321799097933897567/12700000000000000000"
+    },
+    {
+      "width": 12,
+      "step": "3480199899770433063/2047000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "5077611653765061838917/2047000000000000000000"
+    },
+    {
+      "width": 16,
+      "step": "497171414252919009/4681000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "1451243358204270587271/585125000000000000000"
+    },
+    {
+      "width": 24,
+      "step": "3480199899770433063/8388607000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "10402710763002498484243119/4194303500000000000000000"
+    },
+    {
+      "width": 32,
+      "step": "3480199899770433063/2147483647000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "532618872502405577021381367/214748364700000000000000000"
+    },
+    {
+      "width": 40,
+      "step": "497171414252919009/78536544841000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": false,
+      "exact_ties_preserved": true,
+      "invalid_gap": "194786330642938521630819656673/78536544841000000000000000000"
+    },
+    {
+      "width": 48,
+      "step": "3480199899770433063/140737488355327000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": true,
+      "exact_ties_preserved": true,
+      "invalid_gap": "174528552256306088774499031394229/70368744177663500000000000000000"
+    },
+    {
+      "width": 53,
+      "step": "1160066633256811021/1501199875790165000000000000000000",
+      "optimal_set_preserved": true,
+      "invalid_minimizers": 0,
+      "minimizers": 1,
+      "best_original_gap": "0",
+      "strict_order_preserved": true,
+      "exact_ties_preserved": true,
+      "invalid_gap": "1861637890733958295127221241525259/750599937895082500000000000000000"
+    }
+  ]
+}

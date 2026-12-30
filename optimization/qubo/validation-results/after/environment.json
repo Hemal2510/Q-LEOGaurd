@@ -1,0 +1,21 @@
+{
+  "revision": "9020e42668b9f07c9686086c16793f4a22d7038c",
+  "python": "3.12.6",
+  "system": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "logical_processors": 22,
+  "seeds": [
+    17,
+    41
+  ],
+  "mode": "extended",
+  "repeats": 2,
+  "bit_limit": 12,
+  "status_counts": {
+    "feasible": 15,
+    "resolved": 4,
+    "compiled": 181,
+    "uncertified": 6,
+    "unsupported": 44
+  }
+}

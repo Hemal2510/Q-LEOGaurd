@@ -1,0 +1,43 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='920' height='510' viewBox='0 0 920 510'>
+<rect width='920' height='510' fill='white'/>
+<g font-family='Arial, sans-serif' fill='#17283a'>
+<text x='30' y='36' font-size='24'>Shared-fuel heuristic feasible rate</text>
+<path d='M95 420.00H670' stroke='#dbe3eb'/>
+<text x='12' y='424.0' font-size='13'>0.2</text>
+<path d='M95 351.00H670' stroke='#dbe3eb'/>
+<text x='12' y='355.0' font-size='13'>0.31</text>
+<path d='M95 282.00H670' stroke='#dbe3eb'/>
+<text x='12' y='286.0' font-size='13'>0.421</text>
+<path d='M95 213.00H670' stroke='#dbe3eb'/>
+<text x='12' y='216.99999999999994' font-size='13'>0.531</text>
+<path d='M95 144.00H670' stroke='#dbe3eb'/>
+<text x='12' y='148.0' font-size='13'>0.642</text>
+<path d='M95 75.00H670' stroke='#dbe3eb'/>
+<text x='12' y='79.0' font-size='13'>0.752</text>
+<text x='88.0' y='444' font-size='13'>1</text>
+<text x='279.66666666666663' y='444' font-size='13'>2</text>
+<text x='471.3333333333333' y='444' font-size='13'>3</text>
+<text x='663.0' y='444' font-size='13'>4</text>
+<text x='280' y='478' font-size='15'>Run index within variant</text>
+<text x='95' y='64' font-size='15'>feasible rate</text>
+<polyline points='95.00,252.50 478.33,270.00' fill='none' stroke='#175497' stroke-width='2'/>
+<circle cx='95.00' cy='252.50' r='4' fill='#175497'/>
+<circle cx='478.33' cy='270.00' r='4' fill='#175497'/>
+<circle cx='705' cy='76' r='4' fill='#175497'/>
+<text x='718' y='80' font-size='13'>Q0 anneal</text>
+<polyline points='286.67,357.50 670.00,420.00' fill='none' stroke='#b43d2b' stroke-width='2'/>
+<circle cx='286.67' cy='357.50' r='4' fill='#b43d2b'/>
+<circle cx='670.00' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='705' cy='100' r='4' fill='#b43d2b'/>
+<text x='718' y='104' font-size='13'>Q0 tabu</text>
+<polyline points='95.00,75.00 478.33,132.50' fill='none' stroke='#1b7752' stroke-width='2'/>
+<circle cx='95.00' cy='75.00' r='4' fill='#1b7752'/>
+<circle cx='478.33' cy='132.50' r='4' fill='#1b7752'/>
+<circle cx='705' cy='124' r='4' fill='#1b7752'/>
+<text x='718' y='128' font-size='13'>adaptive anneal</text>
+<polyline points='286.67,155.00 670.00,152.50' fill='none' stroke='#8247a4' stroke-width='2'/>
+<circle cx='286.67' cy='155.00' r='4' fill='#8247a4'/>
+<circle cx='670.00' cy='152.50' r='4' fill='#8247a4'/>
+<circle cx='705' cy='148' r='4' fill='#8247a4'/>
+<text x='718' y='152' font-size='13'>adaptive tabu</text>
+</g></svg>

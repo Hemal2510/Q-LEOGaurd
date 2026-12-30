@@ -1,0 +1,49 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='920' height='510' viewBox='0 0 920 510'>
+<rect width='920' height='510' fill='white'/>
+<g font-family='Arial, sans-serif' fill='#17283a'>
+<text x='30' y='36' font-size='24'>Shared-fuel quantization sensitivity</text>
+<path d='M95 420.00H670' stroke='#dbe3eb'/>
+<text x='12' y='424.0' font-size='13'>0</text>
+<path d='M95 420.00H670' stroke='#dbe3eb'/>
+<text x='12' y='424.0' font-size='13'>0</text>
+<path d='M95 420.00H670' stroke='#dbe3eb'/>
+<text x='12' y='424.0' font-size='13'>0</text>
+<path d='M95 420.00H670' stroke='#dbe3eb'/>
+<text x='12' y='424.0' font-size='13'>0</text>
+<path d='M95 420.00H670' stroke='#dbe3eb'/>
+<text x='12' y='424.0' font-size='13'>0</text>
+<path d='M95 420.00H670' stroke='#dbe3eb'/>
+<text x='12' y='424.0' font-size='13'>0</text>
+<text x='88.0' y='444' font-size='13'>8</text>
+<text x='139.11111111111111' y='444' font-size='13'>12</text>
+<text x='190.22222222222223' y='444' font-size='13'>16</text>
+<text x='292.44444444444446' y='444' font-size='13'>24</text>
+<text x='394.6666666666667' y='444' font-size='13'>32</text>
+<text x='496.8888888888889' y='444' font-size='13'>40</text>
+<text x='599.1111111111111' y='444' font-size='13'>48</text>
+<text x='663.0' y='444' font-size='13'>53</text>
+<text x='280' y='478' font-size='15'>Signed coefficient bits</text>
+<text x='95' y='64' font-size='15'>Fraction of tied minima that are invalid</text>
+<polyline points='95.00,420.00 146.11,420.00 197.22,420.00 299.44,420.00 401.67,420.00 503.89,420.00 606.11,420.00 670.00,420.00' fill='none' stroke='#175497' stroke-width='2'/>
+<circle cx='95.00' cy='420.00' r='4' fill='#175497'/>
+<circle cx='146.11' cy='420.00' r='4' fill='#175497'/>
+<circle cx='197.22' cy='420.00' r='4' fill='#175497'/>
+<circle cx='299.44' cy='420.00' r='4' fill='#175497'/>
+<circle cx='401.67' cy='420.00' r='4' fill='#175497'/>
+<circle cx='503.89' cy='420.00' r='4' fill='#175497'/>
+<circle cx='606.11' cy='420.00' r='4' fill='#175497'/>
+<circle cx='670.00' cy='420.00' r='4' fill='#175497'/>
+<circle cx='705' cy='76' r='4' fill='#175497'/>
+<text x='718' y='80' font-size='13'>Q0</text>
+<polyline points='95.00,420.00 146.11,420.00 197.22,420.00 299.44,420.00 401.67,420.00 503.89,420.00 606.11,420.00 670.00,420.00' fill='none' stroke='#b43d2b' stroke-width='2'/>
+<circle cx='95.00' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='146.11' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='197.22' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='299.44' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='401.67' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='503.89' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='606.11' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='670.00' cy='420.00' r='4' fill='#b43d2b'/>
+<circle cx='705' cy='100' r='4' fill='#b43d2b'/>
+<text x='718' y='104' font-size='13'>adaptive</text>
+</g></svg>
