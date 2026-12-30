@@ -3,7 +3,7 @@
 from collections import defaultdict
 from fractions import Fraction as F
 from itertools import combinations, permutations, product
-from math import prod
+from math import lcm, prod
 
 
 def add(poly, key, value):
@@ -70,7 +70,29 @@ def gauge(table, rows, cols, search):
         right = {q: table[r,q]-c for q in cols}
         residual = {(p,q): v-left[p]-right[q]-c for (p,q),v in table.items()}
         return c, left, right, {k:v for k,v in residual.items() if v}
-    return min((transform(r,s) for r,s in product(rows,cols)), key=lambda t:len(t[3])) if search else transform(rows[0], cols[0])
+    if not search or not any(table.values()):
+        return transform(rows[0], cols[0])
+    # Count exact zero contrasts in a common integer lattice, then construct only
+    # the winning rational gauge. This changes neither the tie order nor scores.
+    denominator = lcm(*(F(value).denominator for value in table.values()))
+    scaled = [[int(table[p,q]*denominator) for q in cols] for p in rows]
+    best = -1
+    choice = rows[0], cols[0]
+    for i, reference in enumerate(scaled):
+        differences = [[value-base for value,base in zip(row,reference)]
+                       for row in scaled]
+        counts = [0]*len(cols)
+        for delta in differences:
+            frequencies = defaultdict(int)
+            for value in delta:
+                frequencies[value] += 1
+            for j,value in enumerate(delta):
+                counts[j] += frequencies[value]
+        for j,count in enumerate(counts):
+            if count>best:
+                best=count
+                choice=rows[i],cols[j]
+    return transform(*choice)
 
 
 def compile_fleet(fleet, *, encoding="wall", reduce=True, compress=True, ordering=False,
